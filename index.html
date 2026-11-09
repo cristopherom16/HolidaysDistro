@@ -109,7 +109,7 @@
       open() {
         return new Promise((resolve, reject) => {
           if (!window.indexedDB) {
-            reject(new Error("IndexedDB no soportado"));
+            reject(new Error("IndexedDB not supported"));
             return;
           }
           const req = indexedDB.open(DB_NAME, DB_VERSION);
@@ -148,7 +148,7 @@
             req.onerror = () => reject(req.error);
           });
         } catch (e) {
-          console.error("Error guardando en IndexedDB:", e);
+          console.error("Error saving in IndexedDB:", e);
         }
       }
     };
@@ -453,10 +453,12 @@
 
       const isRemoteUpdate = useRef(false);
 
+      // Estado para Drag and Drop
+      const [draggedAgentId, setDraggedAgentId] = useState(null);
+
       // CARGA INICIAL Y ESCUCHA EN TIEMPO REAL CON FIREBASE
       useEffect(() => {
         const initSync = async () => {
-          // Intentar IndexedDB como fallback instantáneo
           try {
             const list = await idb.get("OFFICIAL_HOLIDAYS_CATALOG");
             const data = await idb.get("OFFICIAL_HOLIDAY_REPORTS_V4");
@@ -543,7 +545,7 @@
           setSaveNotice("Data synced to Cloud and saved successfully!");
           setTimeout(() => setSaveNotice(""), 3500);
         } catch (e) {
-          alert("Error guardando: " + e.message);
+          alert("Error saving: " + e.message);
         } finally {
           setIsSyncing(false);
         }
@@ -591,7 +593,7 @@
           setSaveNotice("Team roster propagated globally to Cloud for all holidays!");
           setTimeout(() => setSaveNotice(""), 4500);
         } catch (e) {
-          alert("Error guardando equipo globalmente: " + e.message);
+          alert("Error saving team globally: " + e.message);
         } finally {
           setIsSyncing(false);
         }
@@ -600,7 +602,7 @@
       const handleCreateHoliday = async (e) => {
         e.preventDefault();
         if (!newHolidayName.trim()) {
-          alert("El nombre del feriado es obligatorio.");
+          alert("Holiday name is required.");
           return;
         }
 
@@ -692,18 +694,6 @@
         commentDetail: ""
       });
 
-      // MODAL DE EDICIÓN MASIVA
-      const [isBulkEditModalOpen, setIsBulkEditModalOpen] = useState(false);
-      const [bulkEditFields, setBulkEditFields] = useState({
-        team: "",
-        supervisor: "",
-        checkIn: "",
-        checkOut: "",
-        isRequired: "",
-        commentType: "",
-        commentDetail: ""
-      });
-
       // DISPATCHER & AVAILABILITY CALCULATOR
       const [isAvailabilityModalOpen, setIsAvailabilityModalOpen] = useState(false);
       const [targetPercentage, setTargetPercentage] = useState(80);
@@ -732,7 +722,7 @@
           setIsCountryAuthOpen(false);
           setSelectedAgentIds(new Set());
         } else {
-          setCountryAuthError(`Contraseña incorrecta para ${targetCountry}.`);
+          setCountryAuthError(`Incorrect password for ${targetCountry}.`);
         }
       };
 
@@ -811,6 +801,32 @@
           }
           return next;
         });
+      };
+
+      // Drag and drop handlers
+      const handleDragStart = (e, agentId) => {
+        setDraggedAgentId(agentId);
+        e.dataTransfer.effectAllowed = "move";
+      };
+
+      const handleDragOver = (e) => {
+        e.preventDefault();
+        e.dataTransfer.dropEffect = "move";
+      };
+
+      const handleDrop = (e, targetAgentId) => {
+        e.preventDefault();
+        if (!draggedAgentId || draggedAgentId === targetAgentId) {
+          setDraggedAgentId(null);
+          return;
+        }
+
+        const sourceId = draggedAgentId;
+        const targetId = targetAgentId;
+        setDraggedAgentId(null);
+
+        // Disparar autenticación de management antes de intercambiar
+        triggerMgmtProtectedAction("SWAP_AGENTS", { sourceId, targetId });
       };
 
       const runAvailabilityOptimization = (pct = targetPercentage) => {
@@ -983,29 +999,34 @@
             setSelectedAgentIds(new Set());
             setSaveNotice(`${idsToDelete.size} agents removed successfully!`);
             setTimeout(() => setSaveNotice(""), 3500);
-          } else if (type === "BULK_EDIT_MODAL") {
-            setBulkEditFields({
-              team: "",
-              supervisor: "",
-              checkIn: "",
-              checkOut: "",
-              isRequired: "",
-              commentType: "",
-              commentDetail: ""
-            });
-            setIsBulkEditModalOpen(true);
           } else if (type === "REMOVE_HOLIDAY") {
             executeRemoveHoliday(payload);
+          } else if (type === "SWAP_AGENTS") {
+            const { sourceId, targetId } = payload;
+            setStaff(prev => {
+              const list = [...prev];
+              const sourceIndex = list.findIndex(a => a.id === sourceId);
+              const targetIndex = list.findIndex(a => a.id === targetId);
+
+              if (sourceIndex !== -1 && targetIndex !== -1) {
+                const temp = list[sourceIndex];
+                list[sourceIndex] = list[targetIndex];
+                list[targetIndex] = temp;
+              }
+              return list;
+            });
+            setSaveNotice("Agent position updated successfully!");
+            setTimeout(() => setSaveNotice(""), 3000);
           }
         } else {
-          setMgmtAuthError("Contraseña de gestión incorrecta.");
+          setMgmtAuthError("Incorrect management password.");
         }
       };
 
       const handleSaveAgentForm = (e) => {
         e.preventDefault();
         if (!currentAgentData.name.trim()) {
-          alert("El nombre del agente es obligatorio.");
+          alert("Agent name is required.");
           return;
         }
 
@@ -1015,40 +1036,6 @@
           setStaff(prev => prev.map(a => a.id === currentAgentData.id ? currentAgentData : a));
         }
         setIsAgentModalOpen(false);
-      };
-
-      const handleSaveBulkEditForm = (e) => {
-        e.preventDefault();
-        setStaff(prev =>
-          prev.map(agent => {
-            if (selectedAgentIds.has(agent.id)) {
-              const updated = { ...agent };
-              if (bulkEditFields.team.trim()) updated.team = bulkEditFields.team.trim();
-              if (bulkEditFields.supervisor.trim()) updated.supervisor = bulkEditFields.supervisor.trim();
-              if (bulkEditFields.checkIn.trim()) updated.checkIn = bulkEditFields.checkIn.trim();
-              if (bulkEditFields.checkOut.trim()) updated.checkOut = bulkEditFields.checkOut.trim();
-              if (bulkEditFields.isRequired !== "") {
-                updated.isRequired = bulkEditFields.isRequired === "true";
-              }
-              if (bulkEditFields.commentType) {
-                updated.commentType = bulkEditFields.commentType;
-                if (bulkEditFields.commentType === "Not Required to Come") {
-                  updated.isRequired = false;
-                  updated.commentDetail = bulkEditFields.commentDetail || "Holiday Rested";
-                } else if (bulkEditFields.commentType === "Shift Completed") {
-                  updated.commentDetail = "";
-                } else if (bulkEditFields.commentDetail) {
-                  updated.commentDetail = bulkEditFields.commentDetail;
-                }
-              }
-              return updated;
-            }
-            return agent;
-          })
-        );
-        setIsBulkEditModalOpen(false);
-        setSaveNotice(`${selectedAgentIds.size} agents updated successfully!`);
-        setTimeout(() => setSaveNotice(""), 3500);
       };
 
       const updateAgentField = (id, field, value) => {
@@ -1522,7 +1509,7 @@
                 </div>
               </div>
 
-              {/* BARRA FLOTANTE SELECCIÓN MÚLTIPLE */}
+              {/* BARRA FLOTANTE SELECCIÓN MÚLTIPLE (EDIT REMOVED, ONLY DELETE & CLEAR) */}
               {selectedAgentIds.size > 0 && (
                 <div className={`p-3 rounded-xl border flex flex-wrap items-center justify-between gap-3 animate-fade-in ${
                   isDarkMode 
@@ -1539,14 +1526,6 @@
                   </div>
 
                   <div className="flex items-center gap-2">
-                    <button
-                      onClick={() => triggerMgmtProtectedAction("BULK_EDIT_MODAL", null)}
-                      className="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold flex items-center gap-1.5 transition-colors shadow-sm"
-                    >
-                      <i data-lucide="edit" className="w-3.5 h-3.5"></i>
-                      <span>Edit Selected</span>
-                    </button>
-
                     <button
                       onClick={() => triggerMgmtProtectedAction("BULK_DELETE", selectedAgentIds)}
                       className="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold flex items-center gap-1.5 transition-colors shadow-sm"
@@ -1579,6 +1558,9 @@
                         ? "bg-gradient-to-r from-slate-950 via-slate-900 to-slate-950 border-amber-500/30 text-amber-400" 
                         : "bg-slate-100 border-amber-500/40 text-amber-700"
                     }`}>
+                      <th className="py-3 px-2 w-8 text-center" title="Drag row to reorder">
+                        <i data-lucide="move" className="w-3.5 h-3.5 mx-auto opacity-70"></i>
+                      </th>
                       <th className="py-3 px-3 w-10 text-center">#</th>
                       <th className="py-3 px-4">Name</th>
                       <th className="py-3 px-3">Country</th>
@@ -1608,7 +1590,7 @@
                   <tbody className={`divide-y font-medium ${isDarkMode ? "divide-slate-800/70" : "divide-slate-200"}`}>
                     {filteredStaff.length === 0 ? (
                       <tr>
-                        <td colSpan="11" className="py-12 text-center text-slate-500 italic">
+                        <td colSpan="12" className="py-12 text-center text-slate-500 italic">
                           No matching team members found for {filterCountry === "ALL" ? "All Countries" : filterCountry}.
                         </td>
                       </tr>
@@ -1617,11 +1599,18 @@
                         const isExempt = !agent.isRequired;
                         const isSelected = selectedAgentIds.has(agent.id);
                         const hoursInfo = calculateHoursWorked(agent);
+                        const isBeingDragged = draggedAgentId === agent.id;
 
                         return (
                           <tr
                             key={agent.id}
-                            className={`transition-colors ${
+                            draggable
+                            onDragStart={(e) => handleDragStart(e, agent.id)}
+                            onDragOver={handleDragOver}
+                            onDrop={(e) => handleDrop(e, agent.id)}
+                            className={`transition-colors cursor-move ${
+                              isBeingDragged ? "opacity-30 border-2 border-dashed border-amber-500" : ""
+                            } ${
                               isSelected
                                 ? (isDarkMode ? "bg-amber-500/15" : "bg-amber-100/70")
                                 : isDarkMode ? "hover:bg-slate-800/50" : "hover:bg-slate-50"
@@ -1631,6 +1620,11 @@
                                 : "bg-transparent"
                             }`}
                           >
+                            {/* Drag Handle */}
+                            <td className="py-3 px-2 text-center text-slate-500 hover:text-amber-400 cursor-grab active:cursor-grabbing">
+                              <i data-lucide="grip-vertical" className="w-4 h-4 mx-auto"></i>
+                            </td>
+
                             <td className="py-3 px-3 text-center text-slate-400 font-mono text-[11px]">
                               {index + 1}
                             </td>
@@ -1933,162 +1927,6 @@
             </div>
           )}
 
-          {/* MODAL: EDIT AGENTS IN BULK */}
-          {isBulkEditModalOpen && (
-            <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-              <div className={`border rounded-2xl max-w-lg w-full p-6 shadow-2xl relative max-h-[90vh] overflow-y-auto ${
-                isDarkMode ? "bg-slate-900 border-amber-500/50" : "bg-white border-amber-400 text-slate-900"
-              }`}>
-                <div className={`flex items-center justify-between border-b pb-3 mb-4 ${isDarkMode ? "border-slate-800" : "border-slate-200"}`}>
-                  <div>
-                    <h3 className="text-base font-bold text-amber-500 dark:text-amber-400 uppercase tracking-wider flex items-center gap-2">
-                      <i data-lucide="edit-3" className="w-4 h-4"></i>
-                      Edit Selected Agents ({selectedAgentIds.size})
-                    </h3>
-                    <p className="text-[11px] text-slate-400">Leave fields empty if you do not wish to modify them.</p>
-                  </div>
-                  <button onClick={() => setIsBulkEditModalOpen(false)} className="text-slate-400 hover:text-white">✕</button>
-                </div>
-
-                <form onSubmit={handleSaveBulkEditForm} className="space-y-3.5 text-xs">
-                  <div className="grid grid-cols-2 gap-3">
-                    <div>
-                      <label className="text-slate-400 font-bold block mb-1 uppercase text-[10px]">Team / Department</label>
-                      <input
-                        type="text"
-                        placeholder="(Keep current)"
-                        value={bulkEditFields.team}
-                        onChange={(e) => setBulkEditFields({ ...bulkEditFields, team: e.target.value })}
-                        className={`w-full border rounded-xl px-3 py-2 focus:outline-none ${
-                          isDarkMode ? "bg-slate-950 border-slate-700 focus:border-amber-400 text-white" : "bg-slate-50 border-slate-300 focus:border-amber-500 text-slate-900"
-                        }`}
-                      />
-                    </div>
-
-                    <div>
-                      <label className="text-slate-400 font-bold block mb-1 uppercase text-[10px]">Direct Supervisor</label>
-                      <input
-                        type="text"
-                        placeholder="(Keep current)"
-                        value={bulkEditFields.supervisor}
-                        onChange={(e) => setBulkEditFields({ ...bulkEditFields, supervisor: e.target.value })}
-                        className={`w-full border rounded-xl px-3 py-2 focus:outline-none ${
-                          isDarkMode ? "bg-slate-950 border-slate-700 focus:border-amber-400 text-white" : "bg-slate-50 border-slate-300 focus:border-amber-500 text-slate-900"
-                        }`}
-                      />
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-3">
-                    <div>
-                      <label className="text-slate-400 font-bold block mb-1 uppercase text-[10px]">Check In</label>
-                      <input
-                        type="text"
-                        placeholder="(Keep current)"
-                        value={bulkEditFields.checkIn}
-                        onChange={(e) => setBulkEditFields({ ...bulkEditFields, checkIn: e.target.value })}
-                        className={`w-full border rounded-xl px-3 py-2 font-mono focus:outline-none ${
-                          isDarkMode ? "bg-slate-950 border-slate-700 focus:border-amber-400 text-white" : "bg-slate-50 border-slate-300 focus:border-amber-500 text-slate-900"
-                        }`}
-                      />
-                    </div>
-
-                    <div>
-                      <label className="text-slate-400 font-bold block mb-1 uppercase text-[10px]">Check Out</label>
-                      <input
-                        type="text"
-                        placeholder="(Keep current)"
-                        value={bulkEditFields.checkOut}
-                        onChange={(e) => setBulkEditFields({ ...bulkEditFields, checkOut: e.target.value })}
-                        className={`w-full border rounded-xl px-3 py-2 font-mono focus:outline-none ${
-                          isDarkMode ? "bg-slate-950 border-slate-700 focus:border-amber-400 text-white" : "bg-slate-50 border-slate-300 focus:border-amber-500 text-slate-900"
-                        }`}
-                      />
-                    </div>
-                  </div>
-
-                  <div>
-                    <label className="text-slate-400 font-bold block mb-1 uppercase text-[10px]">Required to Work?</label>
-                    <select
-                      value={bulkEditFields.isRequired}
-                      onChange={(e) => setBulkEditFields({ ...bulkEditFields, isRequired: e.target.value })}
-                      className={`w-full border rounded-xl px-3 py-2 focus:outline-none ${
-                        isDarkMode ? "bg-slate-950 border-slate-700 focus:border-amber-400 text-white" : "bg-slate-50 border-slate-300 focus:border-amber-500 text-slate-900"
-                      }`}
-                    >
-                      <option value="">(Keep current)</option>
-                      <option value="true">YES • REQUIRED</option>
-                      <option value="false">NO • OFF</option>
-                    </select>
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-3">
-                    <div>
-                      <label className="text-slate-400 font-bold block mb-1 uppercase text-[10px]">Status Comment</label>
-                      <select
-                        value={bulkEditFields.commentType}
-                        onChange={(e) => setBulkEditFields({ ...bulkEditFields, commentType: e.target.value })}
-                        className={`w-full border rounded-xl px-3 py-2 focus:outline-none ${
-                          isDarkMode ? "bg-slate-950 border-slate-700 focus:border-amber-400 text-white" : "bg-slate-50 border-slate-300 focus:border-amber-500 text-slate-900"
-                        }`}
-                      >
-                        <option value="">(Keep current)</option>
-                        <option value="Shift Completed">Shift Completed</option>
-                        <option value="Early Out at">Early Out at</option>
-                        <option value="Late In at">Late In at</option>
-                        <option value="Not Required to Come">Not Required to Come</option>
-                      </select>
-                    </div>
-
-                    <div>
-                      <label className="text-slate-400 font-bold block mb-1 uppercase text-[10px]">Detail / Reason / Time</label>
-                      {bulkEditFields.commentType === "Not Required to Come" ? (
-                        <select
-                          value={bulkEditFields.commentDetail}
-                          onChange={(e) => setBulkEditFields({ ...bulkEditFields, commentDetail: e.target.value })}
-                          className={`w-full border rounded-xl px-3 py-2 focus:outline-none ${
-                            isDarkMode ? "bg-slate-950 border-slate-700 focus:border-amber-400 text-white" : "bg-slate-50 border-slate-300 focus:border-amber-500 text-slate-900"
-                          }`}
-                        >
-                          <option value="">(Select reason)</option>
-                          {NOT_REQUIRED_REASONS.map(r => (
-                            <option key={r} value={r}>{r}</option>
-                          ))}
-                        </select>
-                      ) : (
-                        <input
-                          type="text"
-                          placeholder="e.g. 2:30 PM"
-                          value={bulkEditFields.commentDetail}
-                          onChange={(e) => setBulkEditFields({ ...bulkEditFields, commentDetail: e.target.value })}
-                          className={`w-full border rounded-xl px-3 py-2 focus:outline-none ${
-                            isDarkMode ? "bg-slate-950 border-slate-700 focus:border-amber-400 text-white" : "bg-slate-50 border-slate-300 focus:border-amber-500 text-slate-900"
-                          }`}
-                        />
-                      )}
-                    </div>
-                  </div>
-
-                  <div className={`flex gap-2 pt-3 border-t ${isDarkMode ? "border-slate-800" : "border-slate-200"}`}>
-                    <button
-                      type="button"
-                      onClick={() => setIsBulkEditModalOpen(false)}
-                      className="flex-1 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-300 transition-colors"
-                    >
-                      Cancel
-                    </button>
-                    <button
-                      type="submit"
-                      className="flex-1 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-xs font-bold text-slate-950 transition-colors shadow-lg shadow-amber-500/20"
-                    >
-                      Apply Changes
-                    </button>
-                  </div>
-                </form>
-              </div>
-            </div>
-          )}
-
           {/* MODAL: AGREGAR NUEVO HOLIDAY */}
           {isNewHolidayModalOpen && (
             <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
@@ -2229,8 +2067,8 @@
                     ? "Enter management credentials to view all countries simultaneously."
                     : mgmtActionPayload?.type === "BULK_DELETE"
                     ? `Enter credentials to permanently remove ${mgmtActionPayload.payload.size} selected agent(s).`
-                    : mgmtActionPayload?.type === "BULK_EDIT_MODAL"
-                    ? `Enter credentials to modify ${selectedAgentIds.size} selected agent(s) in bulk.`
+                    : mgmtActionPayload?.type === "SWAP_AGENTS"
+                    ? "Enter credentials to confirm swapping agent order."
                     : mgmtActionPayload?.type === "REMOVE_HOLIDAY"
                     ? `Enter credentials to permanently delete holiday: "${holidaysList.find(h => h.id === mgmtActionPayload.payload)?.name || mgmtActionPayload.payload}".`
                     : "Enter authorized credentials to modify agent roster data."}
