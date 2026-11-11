@@ -27,13 +27,15 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 
   <style>
-    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap');
+    body, button, input, select, textarea, table, th, td {
+      font-family: Arial, Helvetica, sans-serif !important;
+      font-size: 14px;
+    }
     body {
-      font-family: 'Inter', sans-serif;
       transition: background-color 0.2s ease, color 0.2s ease;
     }
-    .font-mono {
-      font-family: 'JetBrains Mono', monospace;
+    table th, table td {
+      font-size: 14px !important;
     }
     ::-webkit-scrollbar {
       width: 8px;
@@ -48,6 +50,28 @@
     }
     ::-webkit-scrollbar-thumb:hover {
       background: #f59e0b;
+    }
+
+    /* LIGHT THEME: Todas las gridlines y bordes en azul oscuro */
+    html:not(.dark) .border,
+    html:not(.dark) .border-t,
+    html:not(.dark) .border-b,
+    html:not(.dark) .border-l,
+    html:not(.dark) .border-r,
+    html:not(.dark) .border-x,
+    html:not(.dark) .border-y,
+    html:not(.dark) [class*="border"] {
+      border-color: #1e3a8a !important;
+    }
+    html:not(.dark) table {
+      border: 1px solid #1e3a8a !important;
+    }
+    html:not(.dark) table th,
+    html:not(.dark) table td {
+      border: 1px solid #1e3a8a !important;
+    }
+    html:not(.dark) .divide-y > * + * {
+      border-color: #1e3a8a !important;
     }
   </style>
 </head>
@@ -1156,42 +1180,40 @@
 
       return (
         <div className={`flex flex-col min-h-screen ${isDarkMode ? "bg-slate-950 text-slate-100" : "bg-yellow-50 text-blue-950"}`}>
-          {/* HEADER PRINCIPAL */}
+          {/* HEADER PRINCIPAL - CENTRADO */}
           <header className={`border-b sticky top-0 z-30 shadow-xl backdrop-blur-md transition-colors ${
             isDarkMode 
               ? "border-amber-500/20 bg-slate-900/90 shadow-amber-950/10" 
-              : "border-blue-900/30 bg-yellow-100/95 shadow-yellow-200/50"
+              : "border-blue-900 bg-yellow-100/95 shadow-yellow-200/50"
           }`}>
-            <div className="w-full pl-[15mm] md:pl-[calc(15mm+48px+15mm)] pr-[15mm] py-3.5 flex flex-wrap items-center justify-between gap-4">
-              <div className="flex items-center space-x-3.5">
-                <div className={`w-11 h-11 rounded-xl flex items-center justify-center font-black shrink-0 shadow-lg ${
-                  isDarkMode 
-                    ? "bg-gradient-to-br from-amber-400 via-amber-500 to-amber-600 shadow-amber-500/30 text-slate-950"
-                    : "bg-gradient-to-br from-blue-700 via-blue-800 to-blue-900 shadow-blue-900/30 text-amber-400"
-                }`}>
-                  <i data-lucide="calendar" className="w-6 h-6 stroke-[2.5]"></i>
-                </div>
-                <div>
-                  <div className="flex items-center gap-2">
-                    <h1 className="text-xl sm:text-2xl font-black tracking-tight text-blue-900 dark:text-amber-400 drop-shadow-md uppercase flex items-center gap-2">
-                      OFFICIAL HOLIDAY REPORT
-                    </h1>
-                    <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-blue-900/20 dark:bg-amber-500/20 text-blue-900 dark:text-amber-300 border border-blue-900/40 dark:border-amber-500/40 uppercase tracking-widest">
-                      2026 EDITION
-                    </span>
-                    <span className="flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30">
-                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 dark:bg-emerald-400 animate-pulse"></span>
-                      Cloud Synced
-                    </span>
+            <div className="w-full px-6 py-4 flex flex-col items-center justify-center gap-3">
+              
+              {/* Título Centrado */}
+              <div className="flex flex-col items-center justify-center text-center">
+                <div className="flex items-center justify-center gap-3 flex-wrap">
+                  <div className={`w-10 h-10 rounded-xl flex items-center justify-center font-black shrink-0 shadow-lg ${
+                    isDarkMode 
+                      ? "bg-gradient-to-br from-amber-400 via-amber-500 to-amber-600 shadow-amber-500/30 text-slate-950"
+                      : "bg-gradient-to-br from-blue-700 via-blue-800 to-blue-900 shadow-blue-900/30 text-amber-400"
+                  }`}>
+                    <i data-lucide="calendar" className="w-5 h-5 stroke-[2.5]"></i>
                   </div>
-                  <p className="text-xs text-blue-900/70 dark:text-slate-400 font-medium">Global Workforce Holiday Attendance & Dispatch System</p>
+                  <h1 className="text-xl sm:text-2xl font-black tracking-tight text-blue-900 dark:text-amber-400 drop-shadow-md uppercase">
+                    OFFICIAL HOLIDAY REPORT
+                  </h1>
+                  <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-blue-900/20 dark:bg-amber-500/20 text-blue-900 dark:text-amber-300 border border-blue-900 dark:border-amber-500/40 uppercase tracking-widest">
+                    2026 EDITION
+                  </span>
                 </div>
+                <p className="text-xs text-blue-900/70 dark:text-slate-400 font-medium mt-1 text-center">
+                  Global Workforce Holiday Attendance & Dispatch System
+                </p>
               </div>
 
               {/* Selector de Feriado + Botones */}
-              <div className="flex items-center flex-wrap gap-2.5">
+              <div className="flex items-center justify-center flex-wrap gap-2.5 w-full">
                 <div className={`flex items-center border rounded-xl px-3 py-1.5 shadow-inner ${
-                  isDarkMode ? "bg-slate-950 border-amber-500/30" : "bg-yellow-200 border-blue-900/40"
+                  isDarkMode ? "bg-slate-950 border-amber-500/30" : "bg-yellow-200 border-blue-900"
                 }`}>
                   <i data-lucide="sparkles" className="w-4 h-4 text-blue-900 dark:text-amber-400 mr-2 shrink-0"></i>
                   <span className="text-xs text-blue-900 dark:text-amber-300/80 uppercase font-semibold mr-2 hidden sm:inline">Select Holiday:</span>
@@ -1215,7 +1237,7 @@
                   onClick={() => setIsNewHolidayModalOpen(true)}
                   title="Add Custom Holiday"
                   className={`px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all active:scale-95 shadow-md ${
-                    isDarkMode ? "text-amber-400 border-amber-500/40 bg-slate-800 hover:bg-slate-700" : "text-blue-900 border-blue-900/40 bg-yellow-100 hover:bg-yellow-200"
+                    isDarkMode ? "text-amber-400 border-amber-500/40 bg-slate-800 hover:bg-slate-700" : "text-blue-900 border-blue-900 bg-yellow-100 hover:bg-yellow-200"
                   }`}
                 >
                   <i data-lucide="calendar-plus" className="w-4 h-4"></i>
@@ -1252,6 +1274,7 @@
                   <span>Export to Excel</span>
                 </button>
               </div>
+
             </div>
           </header>
 
@@ -1271,7 +1294,7 @@
             {/* KPI STAT CARDS */}
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3.5">
               <div className={`border rounded-2xl p-4 relative overflow-hidden backdrop-blur-sm shadow-sm ${
-                isDarkMode ? "bg-slate-900/70 border-slate-800" : "bg-yellow-100 border-yellow-300 shadow-yellow-200/50"
+                isDarkMode ? "bg-slate-900/70 border-slate-800" : "bg-yellow-100 border-blue-900 shadow-yellow-200/50"
               }`}>
                 <div className="text-xs font-bold text-blue-900/70 dark:text-slate-400 uppercase tracking-wider">
                   Total in {filterCountry === "ALL" ? "All Countries" : filterCountry}
@@ -1281,7 +1304,7 @@
               </div>
 
               <div className={`border rounded-2xl p-4 relative overflow-hidden backdrop-blur-sm shadow-md ${
-                isDarkMode ? "bg-slate-900/70 border-amber-500/30 shadow-amber-950/20" : "bg-blue-900/10 border-blue-900/30 shadow-blue-900/10"
+                isDarkMode ? "bg-slate-900/70 border-amber-500/30 shadow-amber-950/20" : "bg-blue-900/10 border-blue-900 shadow-blue-900/10"
               }`}>
                 <div className="text-xs font-bold text-blue-900 dark:text-amber-400 uppercase tracking-wider flex items-center justify-between">
                   Required to Work
@@ -1294,7 +1317,7 @@
               </div>
 
               <div className={`border rounded-2xl p-4 relative overflow-hidden backdrop-blur-sm shadow-sm ${
-                isDarkMode ? "bg-slate-900/70 border-slate-800" : "bg-yellow-100 border-yellow-300 shadow-yellow-200/50"
+                isDarkMode ? "bg-slate-900/70 border-slate-800" : "bg-yellow-100 border-blue-900 shadow-yellow-200/50"
               }`}>
                 <div className="text-xs font-bold text-blue-900/70 dark:text-slate-400 uppercase tracking-wider">Not Required / Off</div>
                 <div className={`text-2xl sm:text-3xl font-black mt-1 ${isDarkMode ? "text-slate-300" : "text-blue-950"}`}>{notRequiredCount}</div>
@@ -1302,7 +1325,7 @@
               </div>
 
               <div className={`border rounded-2xl p-4 relative overflow-hidden backdrop-blur-sm shadow-sm ${
-                isDarkMode ? "bg-slate-900/70 border-slate-800" : "bg-yellow-100 border-yellow-300 shadow-yellow-200/50"
+                isDarkMode ? "bg-slate-900/70 border-slate-800" : "bg-yellow-100 border-blue-900 shadow-yellow-200/50"
               }`}>
                 <div className="text-xs font-bold text-emerald-700 dark:text-emerald-400 uppercase tracking-wider">Shift Completed</div>
                 <div className="text-2xl sm:text-3xl font-black text-emerald-700 dark:text-emerald-400 mt-1">{completedCount}</div>
@@ -1310,7 +1333,7 @@
               </div>
 
               <div className={`border rounded-2xl p-4 relative overflow-hidden backdrop-blur-sm shadow-sm ${
-                isDarkMode ? "bg-slate-900/70 border-rose-500/20" : "bg-yellow-100 border-rose-300 shadow-yellow-200/50"
+                isDarkMode ? "bg-slate-900/70 border-rose-500/20" : "bg-yellow-100 border-blue-900 shadow-yellow-200/50"
               }`}>
                 <div className="text-xs font-bold text-rose-600 dark:text-rose-400 uppercase tracking-wider">Exceptions</div>
                 <div className="text-2xl sm:text-3xl font-black text-rose-600 dark:text-rose-400 mt-1">{exceptionsCount}</div>
@@ -1320,13 +1343,13 @@
 
             {/* SECCIÓN DE FILTROS */}
             <div className={`border rounded-2xl p-4 sm:p-5 shadow-xl space-y-4 ${
-              isDarkMode ? "bg-slate-900/80 border-slate-800" : "bg-yellow-100 border-yellow-300"
+              isDarkMode ? "bg-slate-900/80 border-slate-800" : "bg-yellow-100 border-blue-900"
             }`}>
               <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3">
                 
                 {/* Selector de País */}
                 <div className={`border rounded-xl p-2 ${
-                  isDarkMode ? "bg-amber-500/10 border-amber-500/40" : "bg-blue-900/10 border-blue-900/30"
+                  isDarkMode ? "bg-amber-500/10 border-amber-500/40" : "bg-blue-900/10 border-blue-900"
                 }`}>
                   <label className="text-[11px] font-black text-blue-900 dark:text-amber-400 uppercase tracking-wider mb-1 flex items-center justify-between">
                     <span>Active Country</span>
@@ -1338,7 +1361,7 @@
                     className={`w-full rounded-lg px-2.5 py-1.5 text-xs font-bold focus:outline-none cursor-pointer border ${
                       isDarkMode 
                         ? "bg-slate-950 border-amber-500/50 text-amber-300" 
-                        : "bg-yellow-50 border-blue-900/40 text-blue-900"
+                        : "bg-yellow-50 border-blue-900 text-blue-900"
                     }`}
                   >
                     <option value="ALL" className="bg-slate-900 text-amber-400 font-black">
@@ -1364,7 +1387,7 @@
                       className={`w-full border rounded-xl px-3 py-2 text-xs focus:outline-none transition-all ${
                         isDarkMode 
                           ? "bg-slate-950 border-slate-700 focus:border-amber-400 text-white placeholder-slate-500" 
-                          : "bg-yellow-50 border-yellow-300 focus:border-blue-900 text-blue-950 placeholder-blue-900/50"
+                          : "bg-yellow-50 border-blue-900 focus:border-blue-900 text-blue-950 placeholder-blue-900/50"
                       }`}
                     />
                     {searchTerm && (
@@ -1382,7 +1405,7 @@
                     className={`w-full border rounded-xl px-3 py-2 text-xs focus:outline-none ${
                       isDarkMode 
                         ? "bg-slate-950 border-slate-700 focus:border-amber-400 text-white" 
-                        : "bg-yellow-50 border-yellow-300 focus:border-blue-900 text-blue-950"
+                        : "bg-yellow-50 border-blue-900 focus:border-blue-900 text-blue-950"
                     }`}
                   >
                     {teams.map(t => (
@@ -1400,7 +1423,7 @@
                     className={`w-full border rounded-xl px-3 py-2 text-xs focus:outline-none ${
                       isDarkMode 
                         ? "bg-slate-950 border-slate-700 focus:border-amber-400 text-white" 
-                        : "bg-yellow-50 border-yellow-300 focus:border-blue-900 text-blue-950"
+                        : "bg-yellow-50 border-blue-900 focus:border-blue-900 text-blue-950"
                     }`}
                   >
                     {supervisors.map(s => (
@@ -1418,7 +1441,7 @@
                     className={`w-full border rounded-xl px-3 py-2 text-xs focus:outline-none ${
                       isDarkMode 
                         ? "bg-slate-950 border-slate-700 focus:border-amber-400 text-white" 
-                        : "bg-yellow-50 border-yellow-300 focus:border-blue-900 text-blue-950"
+                        : "bg-yellow-50 border-blue-900 focus:border-blue-900 text-blue-950"
                     }`}
                   >
                     <option value="ALL" className="bg-slate-900 text-white">All Comments</option>
@@ -1433,7 +1456,7 @@
 
               {/* BARRA DE ACCIÓN */}
               <div className={`pt-3 border-t flex flex-wrap items-center justify-between gap-3 ${
-                isDarkMode ? "border-slate-800" : "border-yellow-300"
+                isDarkMode ? "border-slate-800" : "border-blue-900"
               }`}>
                 <div className="flex items-start sm:items-center flex-wrap gap-2.5">
                   <div className="flex flex-col sm:flex-row gap-2">
@@ -1454,7 +1477,7 @@
                       className={`px-4 py-2 rounded-xl text-xs font-black uppercase tracking-wider flex items-center justify-center gap-2 border shadow-md active:scale-95 transition-all disabled:opacity-50 ${
                         isDarkMode
                           ? "bg-slate-800 hover:bg-slate-700 text-amber-400 border-amber-500/40 hover:border-amber-400"
-                          : "bg-yellow-50 hover:bg-yellow-200 text-blue-900 border-blue-900/40 hover:border-blue-900"
+                          : "bg-yellow-50 hover:bg-yellow-200 text-blue-900 border-blue-900 hover:border-blue-900"
                       }`}
                     >
                       <i data-lucide="users" className="w-4 h-4"></i>
@@ -1486,7 +1509,7 @@
                     className={`px-2.5 py-1.5 rounded-lg text-[11px] font-bold border transition-colors ${
                       isDarkMode 
                         ? "bg-slate-800 hover:bg-slate-700 text-amber-300 border-slate-700" 
-                        : "bg-blue-900/10 hover:bg-blue-900/20 text-blue-900 border-blue-900/30"
+                        : "bg-blue-900/10 hover:bg-blue-900/20 text-blue-900 border-blue-900"
                     }`}
                   >
                     Mark Filtered Required
@@ -1496,7 +1519,7 @@
                     className={`px-2.5 py-1.5 rounded-lg text-[11px] font-bold border transition-colors ${
                       isDarkMode 
                         ? "bg-slate-800 hover:bg-slate-700 text-slate-400 border-slate-700" 
-                        : "bg-yellow-50 hover:bg-yellow-200 text-blue-900/70 border-yellow-300"
+                        : "bg-yellow-50 hover:bg-yellow-200 text-blue-900/70 border-blue-900"
                     }`}
                   >
                     Mark Filtered Not Required
@@ -1509,7 +1532,7 @@
                         setFilterSupervisor("ALL");
                         setFilterComment("ALL");
                       }}
-                      className="px-2.5 py-1.5 rounded-lg bg-rose-100/50 dark:bg-rose-950/40 hover:bg-rose-200/60 dark:hover:bg-rose-900/50 text-rose-600 dark:text-rose-300 border border-rose-300 dark:border-rose-800/40 text-[11px] font-semibold transition-colors"
+                      className="px-2.5 py-1.5 rounded-lg bg-rose-100/50 dark:bg-rose-950/40 hover:bg-rose-200/60 dark:hover:bg-rose-900/50 text-rose-600 dark:text-rose-300 border border-blue-900 text-[11px] font-semibold transition-colors"
                     >
                       Clear Filters
                     </button>
@@ -1522,7 +1545,7 @@
                 <div className={`p-3 rounded-xl border flex flex-wrap items-center justify-between gap-3 animate-fade-in ${
                   isDarkMode 
                     ? "bg-amber-500/10 border-amber-500/40 text-amber-300" 
-                    : "bg-blue-900/10 border-blue-900/30 text-blue-900"
+                    : "bg-blue-900/10 border-blue-900 text-blue-900"
                 }`}>
                   <div className="flex items-center gap-2">
                     <span className={`w-6 h-6 rounded-lg font-black text-xs flex items-center justify-center ${
@@ -1558,17 +1581,17 @@
 
             </div>
 
-            {/* TABLA PRINCIPAL */}
+            {/* TABLA PRINCIPAL CON GRIDLINES */}
             <div className={`border rounded-2xl shadow-2xl overflow-hidden ${
-              isDarkMode ? "bg-slate-900/80 border-slate-800" : "bg-yellow-100 border-yellow-300"
+              isDarkMode ? "bg-slate-900/80 border-slate-800" : "bg-yellow-100 border-blue-900"
             }`}>
               <div className="overflow-x-auto">
-                <table className="w-full text-left text-xs border-collapse">
+                <table className="w-full text-left border-collapse">
                   <thead>
-                    <tr className={`border-b font-bold tracking-wider uppercase text-[11px] ${
+                    <tr className={`border-b font-bold tracking-wider uppercase text-[12px] ${
                       isDarkMode 
                         ? "bg-gradient-to-r from-slate-950 via-slate-900 to-slate-950 border-amber-500/30 text-amber-400" 
-                        : "bg-yellow-200 border-blue-900/40 text-blue-900"
+                        : "bg-yellow-200 border-blue-900 text-blue-900"
                     }`}>
                       <th className="py-3 px-2 w-8 text-center" title="Drag row to reorder">
                         <i data-lucide="move" className="w-3.5 h-3.5 mx-auto opacity-70"></i>
@@ -1582,7 +1605,7 @@
                       <th className={`py-3 px-3 text-center ${isDarkMode ? "bg-slate-800/40 text-amber-300" : "bg-blue-900/10 text-blue-900"}`}>Check Out</th>
                       <th className="py-3 px-3 text-center">Required to Work?</th>
                       <th className="py-3 px-4">Status & Reason/Time</th>
-                      <th className={`py-3 px-3 text-center whitespace-nowrap ${isDarkMode ? "bg-indigo-950/40 text-indigo-300 border-x border-indigo-500/20" : "bg-yellow-200 text-amber-600 border-x border-amber-300"}`}>
+                      <th className={`py-3 px-3 text-center whitespace-nowrap ${isDarkMode ? "bg-indigo-950/40 text-indigo-300 border-x border-indigo-500/20" : "bg-yellow-200 text-amber-600 border-x border-blue-900"}`}>
                         Total Hours Worked
                       </th>
                       <th className="py-3 px-3 text-center w-28">
@@ -1599,7 +1622,7 @@
                       </th>
                     </tr>
                   </thead>
-                  <tbody className={`divide-y font-medium ${isDarkMode ? "divide-slate-800/70" : "divide-yellow-300/70"}`}>
+                  <tbody className={`divide-y font-medium ${isDarkMode ? "divide-slate-800/70" : "divide-blue-900"}`}>
                     {filteredStaff.length === 0 ? (
                       <tr>
                         <td colSpan="12" className="py-12 text-center text-slate-500 italic">
@@ -1637,7 +1660,7 @@
                               <i data-lucide="grip-vertical" className="w-4 h-4 mx-auto"></i>
                             </td>
 
-                            <td className={`py-3 px-3 text-center font-mono text-[11px] ${isDarkMode ? "text-slate-400" : "text-blue-900/60"}`}>
+                            <td className={`py-3 px-3 text-center font-mono ${isDarkMode ? "text-slate-400" : "text-blue-900/60"}`}>
                               {index + 1}
                             </td>
 
@@ -1646,8 +1669,8 @@
                             </td>
 
                             <td className="py-3 px-3 whitespace-nowrap">
-                              <span className={`inline-block px-2 py-0.5 rounded-md text-[10px] font-bold tracking-wide uppercase border ${
-                                isDarkMode ? "bg-amber-500/10 text-amber-400 border-amber-500/30" : "bg-blue-900/10 text-blue-900 border-blue-900/30"
+                              <span className={`inline-block px-2 py-0.5 rounded-md text-[11px] font-bold tracking-wide uppercase border ${
+                                isDarkMode ? "bg-amber-500/10 text-amber-400 border-amber-500/30" : "bg-blue-900/10 text-blue-900 border-blue-900"
                               }`}>
                                 {agent.country}
                               </span>
@@ -1661,12 +1684,12 @@
                               {agent.supervisor}
                             </td>
 
-                            <td className={`py-3 px-3 text-center font-mono text-xs whitespace-nowrap ${
+                            <td className={`py-3 px-3 text-center font-mono whitespace-nowrap ${
                               isDarkMode ? "text-amber-300 bg-slate-900/40" : "text-blue-900 bg-yellow-100"
                             }`}>
                               {agent.checkIn || "—"}
                             </td>
-                            <td className={`py-3 px-3 text-center font-mono text-xs whitespace-nowrap ${
+                            <td className={`py-3 px-3 text-center font-mono whitespace-nowrap ${
                               isDarkMode ? "text-amber-300 bg-slate-900/40" : "text-blue-900 bg-yellow-100"
                             }`}>
                               {agent.checkOut || "—"}
@@ -1675,10 +1698,10 @@
                             <td className="py-3 px-3 text-center">
                               <button
                                 onClick={() => updateAgentField(agent.id, "isRequired", !agent.isRequired)}
-                                className={`px-2.5 py-1 rounded-full text-[10px] font-black uppercase tracking-wider border transition-all ${
+                                className={`px-2.5 py-1 rounded-full text-[11px] font-black uppercase tracking-wider border transition-all ${
                                   agent.isRequired
-                                    ? (isDarkMode ? "bg-amber-400 text-slate-950 border-amber-300 shadow-md shadow-amber-500/20" : "bg-blue-900 text-amber-400 border-blue-800 shadow-md shadow-blue-900/20")
-                                    : (isDarkMode ? "bg-slate-800 text-slate-400 border-slate-700 hover:text-slate-200" : "bg-yellow-200 text-blue-900/60 border-yellow-400 hover:text-blue-900")
+                                    ? (isDarkMode ? "bg-amber-400 text-slate-950 border-amber-300 shadow-md shadow-amber-500/20" : "bg-blue-900 text-amber-400 border-blue-900 shadow-md shadow-blue-900/20")
+                                    : (isDarkMode ? "bg-slate-800 text-slate-400 border-slate-700 hover:text-slate-200" : "bg-yellow-200 text-blue-900/60 border-blue-900 hover:text-blue-900")
                                 }`}
                               >
                                 {agent.isRequired ? "YES • REQUIRED" : "NO • OFF"}
@@ -1690,12 +1713,12 @@
                                 <select
                                   value={agent.commentType}
                                   onChange={(e) => updateAgentField(agent.id, "commentType", e.target.value)}
-                                  className={`rounded-lg px-2.5 py-1 text-xs font-semibold border focus:outline-none ${
+                                  className={`rounded-lg px-2.5 py-1 font-semibold border focus:outline-none ${
                                     agent.commentType === "Shift Completed"
                                       ? (isDarkMode ? "bg-emerald-950/70 border-emerald-700/60 text-emerald-300" : "bg-emerald-50 border-emerald-300 text-emerald-800")
                                       : agent.commentType === "Early Out at" || agent.commentType === "Late In at"
-                                      ? (isDarkMode ? "bg-amber-950/80 border-amber-600/70 text-amber-300" : "bg-blue-900/10 border-blue-900/30 text-blue-900")
-                                      : (isDarkMode ? "bg-slate-800 border-slate-700 text-slate-300" : "bg-yellow-100 border-yellow-300 text-blue-900/80")
+                                      ? (isDarkMode ? "bg-amber-950/80 border-amber-600/70 text-amber-300" : "bg-blue-900/10 border-blue-900 text-blue-900")
+                                      : (isDarkMode ? "bg-slate-800 border-slate-700 text-slate-300" : "bg-yellow-100 border-blue-900 text-blue-900/80")
                                   }`}
                                 >
                                   <option value="Shift Completed" className="bg-slate-900 text-white">Shift Completed</option>
@@ -1708,10 +1731,10 @@
                                   <select
                                     value={agent.commentDetail || "Holiday Rested"}
                                     onChange={(e) => updateAgentField(agent.id, "commentDetail", e.target.value)}
-                                    className={`rounded-lg px-2 py-1 text-xs font-semibold border focus:outline-none ${
+                                    className={`rounded-lg px-2 py-1 font-semibold border focus:outline-none ${
                                       isDarkMode 
                                         ? "bg-slate-950 border-slate-600 text-amber-400 focus:border-amber-400" 
-                                        : "bg-yellow-50 border-yellow-400 text-blue-900 focus:border-blue-900"
+                                        : "bg-yellow-50 border-blue-900 text-blue-900 focus:border-blue-900"
                                     }`}
                                   >
                                     {NOT_REQUIRED_REASONS.map(reason => (
@@ -1728,7 +1751,7 @@
                                     placeholder="e.g. 2:30 PM"
                                     value={agent.commentDetail || ""}
                                     onChange={(e) => updateAgentField(agent.id, "commentDetail", e.target.value)}
-                                    className={`w-28 border rounded px-2 py-0.5 text-xs font-mono focus:outline-none ${
+                                    className={`w-28 border rounded px-2 py-0.5 font-mono focus:outline-none ${
                                       isDarkMode 
                                         ? "bg-slate-950 border-amber-500 text-amber-300 placeholder-slate-600" 
                                         : "bg-yellow-50 border-blue-900 text-blue-900 placeholder-blue-900/50"
@@ -1740,14 +1763,14 @@
 
                             {/* TOTAL HOURS WORKED */}
                             <td className="py-3 px-3 text-center whitespace-nowrap">
-                              <span className={`inline-flex items-center px-2.5 py-1 rounded-lg font-mono text-xs font-bold border ${
+                              <span className={`inline-flex items-center px-2.5 py-1 rounded-lg font-mono font-bold border ${
                                 hoursInfo.text === "Pending Time"
-                                  ? (isDarkMode ? "bg-amber-950/40 border-amber-600/40 text-amber-400" : "bg-blue-900/10 border-blue-900/30 text-blue-900")
+                                  ? (isDarkMode ? "bg-amber-950/40 border-amber-600/40 text-amber-400" : "bg-blue-900/10 border-blue-900 text-blue-900")
                                   : hoursInfo.hours === 0
-                                  ? (isDarkMode ? "bg-slate-800/60 border-slate-700 text-slate-400" : "bg-yellow-100 border-yellow-300 text-blue-900/70")
+                                  ? (isDarkMode ? "bg-slate-800/60 border-slate-700 text-slate-400" : "bg-yellow-100 border-blue-900 text-blue-900/70")
                                   : hoursInfo.hours >= 8
                                   ? (isDarkMode ? "bg-emerald-950/40 border-emerald-600/40 text-emerald-400" : "bg-emerald-50 border-emerald-300 text-emerald-700")
-                                  : (isDarkMode ? "bg-indigo-950/50 border-indigo-500/40 text-indigo-300" : "bg-yellow-200 border-amber-300 text-amber-600")
+                                  : (isDarkMode ? "bg-indigo-950/50 border-indigo-500/40 text-indigo-300" : "bg-yellow-200 border-blue-900 text-amber-600")
                               }`}>
                                 <i data-lucide="clock" className="w-3.5 h-3.5 mr-1.5 opacity-75"></i>
                                 {hoursInfo.text}
@@ -1799,7 +1822,7 @@
 
           {/* FOOTER */}
           <footer className={`border-t py-4 px-6 text-center text-xs ${
-            isDarkMode ? "border-slate-800/80 text-slate-500" : "border-yellow-300 text-blue-900/60"
+            isDarkMode ? "border-slate-800/80 text-slate-500" : "border-blue-900 text-blue-900/60"
           }`}>
             OFFICIAL HOLIDAY REPORT &bull; Enterprise Operations 2026 &bull; Secure Multi-Country Roster Management
           </footer>
@@ -1812,7 +1835,7 @@
               className={`w-12 h-12 rounded-2xl shadow-2xl flex items-center justify-center border transition-all active:scale-90 ${
                 isDarkMode 
                   ? "bg-slate-900 hover:bg-slate-800 text-amber-400 border-amber-500/40 shadow-amber-950/40" 
-                  : "bg-yellow-100 hover:bg-yellow-200 text-blue-900 border-blue-900/30 shadow-yellow-400/50"
+                  : "bg-yellow-100 hover:bg-yellow-200 text-blue-900 border-blue-900 shadow-yellow-400/50"
               }`}
             >
               <i data-lucide={isDarkMode ? "sun" : "moon"} className="w-5 h-5 stroke-[2.2]"></i>
@@ -1823,9 +1846,9 @@
           {isAvailabilityModalOpen && (
             <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
               <div className={`border rounded-2xl max-w-xl w-full p-6 shadow-2xl relative max-h-[92vh] overflow-y-auto ${
-                isDarkMode ? "bg-slate-900 border-indigo-500/50" : "bg-yellow-100 border-indigo-300 text-blue-950"
+                isDarkMode ? "bg-slate-900 border-indigo-500/50" : "bg-yellow-100 border-blue-900 text-blue-950"
               }`}>
-                <div className={`flex items-center justify-between border-b pb-3 mb-4 ${isDarkMode ? "border-slate-700/60" : "border-yellow-300"}`}>
+                <div className={`flex items-center justify-between border-b pb-3 mb-4 ${isDarkMode ? "border-slate-700/60" : "border-blue-900"}`}>
                   <div className="flex items-center gap-3">
                     <div className={`w-10 h-10 rounded-xl flex items-center justify-center font-bold ${
                       isDarkMode ? "bg-indigo-500/20 text-indigo-400" : "bg-indigo-600/10 text-amber-600"
@@ -1848,7 +1871,7 @@
                 </div>
 
                 <div className={`p-4 rounded-xl border mb-5 ${
-                  isDarkMode ? "bg-slate-950 border-slate-800" : "bg-yellow-50 border-yellow-300"
+                  isDarkMode ? "bg-slate-950 border-slate-800" : "bg-yellow-50 border-blue-900"
                 }`}>
                   <label className={`text-xs font-bold uppercase tracking-wider block mb-2 ${isDarkMode ? "text-slate-400" : "text-blue-900/70"}`}>
                     Select Target Coverage Percentage:
@@ -1865,7 +1888,7 @@
                         className={`px-3.5 py-1.5 rounded-lg text-xs font-black transition-all ${
                           targetPercentage === pct
                             ? "bg-indigo-600 text-amber-400 shadow-md shadow-indigo-600/30 scale-105"
-                            : (isDarkMode ? "bg-slate-800 hover:bg-slate-700 text-slate-300" : "bg-yellow-200 hover:bg-yellow-300 text-blue-900")
+                            : (isDarkMode ? "bg-slate-800 hover:bg-slate-700 text-slate-300" : "bg-yellow-200 hover:bg-yellow-300 text-blue-900 border border-blue-900")
                         }`}
                       >
                         {pct}%
@@ -1878,27 +1901,27 @@
                   <div className="space-y-4">
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                       <div className={`p-3 rounded-xl border text-center ${
-                        isDarkMode ? "bg-slate-950 border-slate-800" : "bg-yellow-50 border-yellow-300"
+                        isDarkMode ? "bg-slate-950 border-slate-800" : "bg-yellow-50 border-blue-900"
                       }`}>
-                        <span className={`text-[10px] uppercase font-bold block ${isDarkMode ? "text-slate-400" : "text-blue-900/70"}`}>Total Active</span>
+                        <span className={`text-[11px] uppercase font-bold block ${isDarkMode ? "text-slate-400" : "text-blue-900/70"}`}>Total Active</span>
                         <span className="text-xl font-black">{availabilityResult.total}</span>
                       </div>
                       <div className="p-3 rounded-xl border border-indigo-500/30 bg-indigo-500/10 text-center">
-                        <span className="text-[10px] uppercase font-bold text-amber-600 dark:text-indigo-400 block">Recommended</span>
+                        <span className="text-[11px] uppercase font-bold text-amber-600 dark:text-indigo-400 block">Recommended</span>
                         <span className="text-xl font-black text-amber-600 dark:text-indigo-400">{availabilityResult.recommendedCount}</span>
                       </div>
                       <div className="p-3 rounded-xl border border-emerald-500/30 bg-emerald-500/10 text-center">
-                        <span className="text-[10px] uppercase font-bold text-emerald-600 dark:text-emerald-400 block">Rested / Off</span>
+                        <span className="text-[11px] uppercase font-bold text-emerald-600 dark:text-emerald-400 block">Rested / Off</span>
                         <span className="text-xl font-black text-emerald-600 dark:text-emerald-400">{availabilityResult.offCount}</span>
                       </div>
                       <div className="p-3 rounded-xl border border-amber-500/30 bg-amber-500/10 text-center">
-                        <span className="text-[10px] uppercase font-bold text-blue-900 dark:text-amber-400 block">Coverage</span>
+                        <span className="text-[11px] uppercase font-bold text-blue-900 dark:text-amber-400 block">Coverage</span>
                         <span className="text-xl font-black text-blue-900 dark:text-amber-400">{availabilityResult.percentage}%</span>
                       </div>
                     </div>
 
                     <div className={`p-3.5 rounded-xl border text-xs space-y-1.5 ${
-                      isDarkMode ? "bg-slate-950/70 border-slate-800" : "bg-yellow-50 border-yellow-300"
+                      isDarkMode ? "bg-slate-950/70 border-slate-800" : "bg-yellow-50 border-blue-900"
                     }`}>
                       <div className={`font-bold uppercase tracking-wider text-[11px] flex items-center gap-1.5 ${isDarkMode ? "text-slate-300" : "text-blue-900"}`}>
                         <i data-lucide="shield" className="w-3.5 h-3.5 text-amber-600 dark:text-indigo-400"></i>
@@ -1929,7 +1952,7 @@
                       <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs">
                         {Object.entries(availabilityResult.scheduleBreakdown).map(([shift, count]) => (
                           <div key={shift} className={`p-2 rounded-lg border flex items-center justify-between ${
-                            isDarkMode ? "bg-slate-950 border-slate-800 text-slate-300" : "bg-yellow-50 border-yellow-300 text-blue-900"
+                            isDarkMode ? "bg-slate-950 border-slate-800 text-slate-300" : "bg-yellow-50 border-blue-900 text-blue-900"
                           }`}>
                             <span className="font-mono text-[11px]">{shift}</span>
                             <span className="font-black px-1.5 py-0.5 rounded bg-indigo-500/20 text-amber-600 dark:text-indigo-400">{count}</span>
@@ -1947,10 +1970,10 @@
           {isNewHolidayModalOpen && (
             <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
               <div className={`border rounded-2xl max-w-sm w-full p-6 shadow-2xl relative ${
-                isDarkMode ? "bg-slate-900 border-amber-500/50" : "bg-yellow-100 border-blue-900/40 text-blue-950"
+                isDarkMode ? "bg-slate-900 border-amber-500/50" : "bg-yellow-100 border-blue-900 text-blue-950"
               }`}>
                 <div className={`w-12 h-12 rounded-xl border flex items-center justify-center mx-auto mb-3 ${
-                  isDarkMode ? "bg-amber-500/20 border-amber-500/40 text-amber-400" : "bg-blue-900/20 border-blue-900/40 text-blue-900"
+                  isDarkMode ? "bg-amber-500/20 border-amber-500/40 text-amber-400" : "bg-blue-900/20 border-blue-900 text-blue-900"
                 }`}>
                   <i data-lucide="calendar-plus" className="w-6 h-6"></i>
                 </div>
@@ -1972,7 +1995,7 @@
                       onChange={(e) => setNewHolidayName(e.target.value)}
                       autoFocus
                       className={`w-full border rounded-xl px-3 py-2 focus:outline-none ${
-                        isDarkMode ? "bg-slate-950 border-slate-700 focus:border-amber-400 text-white" : "bg-yellow-50 border-yellow-400 focus:border-blue-900 text-blue-950"
+                        isDarkMode ? "bg-slate-950 border-slate-700 focus:border-amber-400 text-white" : "bg-yellow-50 border-blue-900 focus:border-blue-900 text-blue-950"
                       }`}
                     />
                   </div>
@@ -1985,7 +2008,7 @@
                       value={newHolidayDate}
                       onChange={(e) => setNewHolidayDate(e.target.value)}
                       className={`w-full border rounded-xl px-3 py-2 focus:outline-none ${
-                        isDarkMode ? "bg-slate-950 border-slate-700 focus:border-amber-400 text-white" : "bg-yellow-50 border-yellow-400 focus:border-blue-900 text-blue-950"
+                        isDarkMode ? "bg-slate-950 border-slate-700 focus:border-amber-400 text-white" : "bg-yellow-50 border-blue-900 focus:border-blue-900 text-blue-950"
                       }`}
                     />
                   </div>
@@ -1995,7 +2018,7 @@
                       type="button"
                       onClick={() => setIsNewHolidayModalOpen(false)}
                       className={`flex-1 py-2 rounded-xl text-xs font-bold transition-colors ${
-                        isDarkMode ? "bg-slate-800 hover:bg-slate-700 text-slate-300" : "bg-yellow-200 hover:bg-yellow-300 text-blue-900"
+                        isDarkMode ? "bg-slate-800 hover:bg-slate-700 text-slate-300" : "bg-yellow-200 hover:bg-yellow-300 text-blue-900 border border-blue-900"
                       }`}
                     >
                       Cancel
@@ -2018,10 +2041,10 @@
           {isCountryAuthOpen && (
             <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
               <div className={`border rounded-2xl max-w-sm w-full p-6 shadow-2xl relative ${
-                isDarkMode ? "bg-slate-900 border-amber-500/50" : "bg-yellow-100 border-blue-900/40 text-blue-950"
+                isDarkMode ? "bg-slate-900 border-amber-500/50" : "bg-yellow-100 border-blue-900 text-blue-950"
               }`}>
                 <div className={`w-12 h-12 rounded-xl border flex items-center justify-center mx-auto mb-3 ${
-                  isDarkMode ? "bg-amber-500/20 border-amber-500/40 text-amber-400" : "bg-blue-900/20 border-blue-900/40 text-blue-900"
+                  isDarkMode ? "bg-amber-500/20 border-amber-500/40 text-amber-400" : "bg-blue-900/20 border-blue-900 text-blue-900"
                 }`}>
                   <i data-lucide="key" className="w-6 h-6"></i>
                 </div>
@@ -2044,7 +2067,7 @@
                       }}
                       autoFocus
                       className={`w-full border rounded-xl px-3 py-2 text-xs focus:outline-none font-mono ${
-                        isDarkMode ? "bg-slate-950 border-slate-700 focus:border-amber-400 text-white" : "bg-yellow-50 border-yellow-400 focus:border-blue-900 text-blue-950"
+                        isDarkMode ? "bg-slate-950 border-slate-700 focus:border-amber-400 text-white" : "bg-yellow-50 border-blue-900 focus:border-blue-900 text-blue-950"
                       }`}
                     />
                     {countryAuthError && (
@@ -2059,7 +2082,7 @@
                       type="button"
                       onClick={() => setIsCountryAuthOpen(false)}
                       className={`flex-1 py-2 rounded-xl text-xs font-bold transition-colors ${
-                        isDarkMode ? "bg-slate-800 hover:bg-slate-700 text-slate-300" : "bg-yellow-200 hover:bg-yellow-300 text-blue-900"
+                        isDarkMode ? "bg-slate-800 hover:bg-slate-700 text-slate-300" : "bg-yellow-200 hover:bg-yellow-300 text-blue-900 border border-blue-900"
                       }`}
                     >
                       Cancel
@@ -2082,10 +2105,10 @@
           {isMgmtAuthModalOpen && (
             <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
               <div className={`border rounded-2xl max-w-sm w-full p-6 shadow-2xl relative ${
-                isDarkMode ? "bg-slate-900 border-amber-500/40" : "bg-yellow-100 border-blue-900/40 text-blue-950"
+                isDarkMode ? "bg-slate-900 border-amber-500/40" : "bg-yellow-100 border-blue-900 text-blue-950"
               }`}>
                 <div className={`w-12 h-12 rounded-xl border flex items-center justify-center mx-auto mb-3 ${
-                  isDarkMode ? "bg-amber-500/20 border-amber-500/40 text-amber-400" : "bg-blue-900/20 border-blue-900/40 text-blue-900"
+                  isDarkMode ? "bg-amber-500/20 border-amber-500/40 text-amber-400" : "bg-blue-900/20 border-blue-900 text-blue-900"
                 }`}>
                   <i data-lucide="lock" className="w-6 h-6"></i>
                 </div>
@@ -2116,7 +2139,7 @@
                       }}
                       autoFocus
                       className={`w-full border rounded-xl px-3 py-2 text-xs focus:outline-none font-mono ${
-                        isDarkMode ? "bg-slate-950 border-slate-700 focus:border-amber-400 text-white" : "bg-yellow-50 border-yellow-400 focus:border-blue-900 text-blue-950"
+                        isDarkMode ? "bg-slate-950 border-slate-700 focus:border-amber-400 text-white" : "bg-yellow-50 border-blue-900 focus:border-blue-900 text-blue-950"
                       }`}
                     />
                     {mgmtAuthError && (
@@ -2131,7 +2154,7 @@
                       type="button"
                       onClick={() => setIsMgmtAuthModalOpen(false)}
                       className={`flex-1 py-2 rounded-xl text-xs font-bold transition-colors ${
-                        isDarkMode ? "bg-slate-800 hover:bg-slate-700 text-slate-300" : "bg-yellow-200 hover:bg-yellow-300 text-blue-900"
+                        isDarkMode ? "bg-slate-800 hover:bg-slate-700 text-slate-300" : "bg-yellow-200 hover:bg-yellow-300 text-blue-900 border border-blue-900"
                       }`}
                     >
                       Cancel
@@ -2154,9 +2177,9 @@
           {isAgentModalOpen && (
             <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
               <div className={`border rounded-2xl max-w-lg w-full p-6 shadow-2xl relative max-h-[90vh] overflow-y-auto ${
-                isDarkMode ? "bg-slate-900 border-slate-700" : "bg-yellow-100 border-yellow-300 text-blue-950"
+                isDarkMode ? "bg-slate-900 border-slate-700" : "bg-yellow-100 border-blue-900 text-blue-950"
               }`}>
-                <div className={`flex items-center justify-between border-b pb-3 mb-4 ${isDarkMode ? "border-slate-800" : "border-yellow-300"}`}>
+                <div className={`flex items-center justify-between border-b pb-3 mb-4 ${isDarkMode ? "border-slate-800" : "border-blue-900"}`}>
                   <h3 className={`text-base font-bold uppercase tracking-wider flex items-center gap-2 ${isDarkMode ? "text-amber-400" : "text-blue-900"}`}>
                     <i data-lucide={modalMode === "add" ? "user-plus" : "user-check"} className="w-4 h-4"></i>
                     {modalMode === "add" ? "Add New Agent" : "Edit Agent Details"}
@@ -2173,7 +2196,7 @@
                       value={currentAgentData.name}
                       onChange={(e) => setCurrentAgentData({ ...currentAgentData, name: e.target.value })}
                       className={`w-full border rounded-xl px-3 py-2 focus:outline-none ${
-                        isDarkMode ? "bg-slate-950 border-slate-700 focus:border-amber-400 text-white" : "bg-yellow-50 border-yellow-400 focus:border-blue-900 text-blue-950"
+                        isDarkMode ? "bg-slate-950 border-slate-700 focus:border-amber-400 text-white" : "bg-yellow-50 border-blue-900 focus:border-blue-900 text-blue-950"
                       }`}
                     />
                   </div>
@@ -2184,7 +2207,7 @@
                       value={currentAgentData.country}
                       onChange={(e) => setCurrentAgentData({ ...currentAgentData, country: e.target.value })}
                       className={`w-full border rounded-xl px-3 py-2 focus:outline-none ${
-                        isDarkMode ? "bg-slate-950 border-slate-700 focus:border-amber-400 text-white" : "bg-yellow-50 border-yellow-400 focus:border-blue-900 text-blue-950"
+                        isDarkMode ? "bg-slate-950 border-slate-700 focus:border-amber-400 text-white" : "bg-yellow-50 border-blue-900 focus:border-blue-900 text-blue-950"
                       }`}
                     >
                       {COUNTRY_LIST.map(c => (
@@ -2201,7 +2224,7 @@
                         value={currentAgentData.team}
                         onChange={(e) => setCurrentAgentData({ ...currentAgentData, team: e.target.value })}
                         className={`w-full border rounded-xl px-3 py-2 focus:outline-none ${
-                          isDarkMode ? "bg-slate-950 border-slate-700 focus:border-amber-400 text-white" : "bg-yellow-50 border-yellow-400 focus:border-blue-900 text-blue-950"
+                          isDarkMode ? "bg-slate-950 border-slate-700 focus:border-amber-400 text-white" : "bg-yellow-50 border-blue-900 focus:border-blue-900 text-blue-950"
                         }`}
                       />
                     </div>
@@ -2213,7 +2236,7 @@
                         value={currentAgentData.supervisor}
                         onChange={(e) => setCurrentAgentData({ ...currentAgentData, supervisor: e.target.value })}
                         className={`w-full border rounded-xl px-3 py-2 focus:outline-none ${
-                          isDarkMode ? "bg-slate-950 border-slate-700 focus:border-amber-400 text-white" : "bg-yellow-50 border-yellow-400 focus:border-blue-900 text-blue-950"
+                          isDarkMode ? "bg-slate-950 border-slate-700 focus:border-amber-400 text-white" : "bg-yellow-50 border-blue-900 focus:border-blue-900 text-blue-950"
                         }`}
                       />
                     </div>
@@ -2227,7 +2250,7 @@
                         value={currentAgentData.checkIn}
                         onChange={(e) => setCurrentAgentData({ ...currentAgentData, checkIn: e.target.value })}
                         className={`w-full border rounded-xl px-3 py-2 font-mono focus:outline-none ${
-                          isDarkMode ? "bg-slate-950 border-slate-700 focus:border-amber-400 text-white" : "bg-yellow-50 border-yellow-400 focus:border-blue-900 text-blue-950"
+                          isDarkMode ? "bg-slate-950 border-slate-700 focus:border-amber-400 text-white" : "bg-yellow-50 border-blue-900 focus:border-blue-900 text-blue-950"
                         }`}
                       />
                     </div>
@@ -2239,14 +2262,14 @@
                         value={currentAgentData.checkOut}
                         onChange={(e) => setCurrentAgentData({ ...currentAgentData, checkOut: e.target.value })}
                         className={`w-full border rounded-xl px-3 py-2 font-mono focus:outline-none ${
-                          isDarkMode ? "bg-slate-950 border-slate-700 focus:border-amber-400 text-white" : "bg-yellow-50 border-yellow-400 focus:border-blue-900 text-blue-950"
+                          isDarkMode ? "bg-slate-950 border-slate-700 focus:border-amber-400 text-white" : "bg-yellow-50 border-blue-900 focus:border-blue-900 text-blue-950"
                         }`}
                       />
                     </div>
                   </div>
 
                   <div className={`pt-2 flex items-center justify-between p-3 rounded-xl border ${
-                    isDarkMode ? "bg-slate-950 border-slate-800" : "bg-yellow-50 border-yellow-300"
+                    isDarkMode ? "bg-slate-950 border-slate-800" : "bg-yellow-50 border-blue-900"
                   }`}>
                     <span className="font-semibold">Required to Work This Holiday?</span>
                     <button
@@ -2254,20 +2277,20 @@
                       onClick={() => setCurrentAgentData({ ...currentAgentData, isRequired: !currentAgentData.isRequired })}
                       className={`px-3 py-1 rounded-full text-[11px] font-bold border uppercase transition-colors ${
                         currentAgentData.isRequired
-                          ? (isDarkMode ? "bg-amber-400 text-slate-950 border-amber-300" : "bg-blue-900 text-amber-400 border-blue-800")
-                          : (isDarkMode ? "bg-slate-800 text-slate-400 border-slate-700" : "bg-yellow-200 text-blue-900/60 border-yellow-400")
+                          ? (isDarkMode ? "bg-amber-400 text-slate-950 border-amber-300" : "bg-blue-900 text-amber-400 border-blue-900")
+                          : (isDarkMode ? "bg-slate-800 text-slate-400 border-slate-700" : "bg-yellow-200 text-blue-900/60 border-blue-900")
                       }`}
                     >
                       {currentAgentData.isRequired ? "YES" : "NO"}
                     </button>
                   </div>
 
-                  <div className={`flex gap-2 pt-3 border-t ${isDarkMode ? "border-slate-800" : "border-yellow-300"}`}>
+                  <div className={`flex gap-2 pt-3 border-t ${isDarkMode ? "border-slate-800" : "border-blue-900"}`}>
                     <button
                       type="button"
                       onClick={() => setIsAgentModalOpen(false)}
                       className={`flex-1 py-2.5 rounded-xl text-xs font-bold transition-colors ${
-                        isDarkMode ? "bg-slate-800 hover:bg-slate-700 text-slate-300" : "bg-yellow-200 hover:bg-yellow-300 text-blue-900"
+                        isDarkMode ? "bg-slate-800 hover:bg-slate-700 text-slate-300" : "bg-yellow-200 hover:bg-yellow-300 text-blue-900 border border-blue-900"
                       }`}
                     >
                       Cancel
