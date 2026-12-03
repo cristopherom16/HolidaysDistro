@@ -407,9 +407,8 @@
 
     function normalizeHourlyShift(checkInStr) {
       let startM = parseTimeToMinutes(checkInStr);
-      if (startM === null) startM = 480; // Default 8:00 AM
+      if (startM === null) startM = 480;
       let startHour = Math.floor(startM / 60);
-      // Clamp start hour between 6 AM (6) and 10 AM (10) so a 9-hour shift fits inside 6 AM - 7 PM
       if (startHour < 6) startHour = 6;
       if (startHour > 10) startHour = 10;
       const endHour = startHour + 9;
@@ -739,6 +738,19 @@
         commentDetail: ""
       });
 
+      // Bulk Edit Modal State
+      const [isBulkEditModalOpen, setIsBulkEditModalOpen] = useState(false);
+      const [bulkEditForm, setBulkEditForm] = useState({
+        country: "",
+        team: "",
+        supervisor: "",
+        checkIn: "",
+        checkOut: "",
+        isRequired: "UNCHANGED", // "UNCHANGED" | "YES" | "NO"
+        commentType: "UNCHANGED",
+        commentDetail: ""
+      });
+
       const [isAvailabilityModalOpen, setIsAvailabilityModalOpen] = useState(false);
       const [targetPercentage, setTargetPercentage] = useState(80);
       const [availabilityResult, setAvailabilityResult] = useState(null);
@@ -1062,6 +1074,18 @@
             setModalMode("edit");
             setCurrentAgentData({ ...payload });
             setIsAgentModalOpen(true);
+          } else if (type === "BULK_EDIT_MODAL") {
+            setBulkEditForm({
+              country: "",
+              team: "",
+              supervisor: "",
+              checkIn: "",
+              checkOut: "",
+              isRequired: "UNCHANGED",
+              commentType: "UNCHANGED",
+              commentDetail: ""
+            });
+            setIsBulkEditModalOpen(true);
           } else if (type === "DELETE_AGENT") {
             setStaff(prev => prev.filter(a => a.id !== payload.id));
             setSelectedAgentIds(prev => {
@@ -1081,6 +1105,77 @@
         } else {
           setMgmtAuthError("Incorrect management password.");
         }
+      };
+
+      const handleSaveBulkEdit = (e) => {
+        e.preventDefault();
+        const count = selectedAgentIds.size;
+        if (count === 0) {
+          setIsBulkEditModalOpen(false);
+          return;
+        }
+
+        setStaff(prev =>
+          prev.map(agent => {
+            if (!selectedAgentIds.has(agent.id)) return agent;
+
+            const updated = { ...agent };
+
+            if (bulkEditForm.country) {
+              updated.country = bulkEditForm.country;
+            }
+            if (bulkEditForm.team.trim()) {
+              updated.team = bulkEditForm.team.trim();
+            }
+            if (bulkEditForm.supervisor.trim()) {
+              updated.supervisor = bulkEditForm.supervisor.trim();
+            }
+            if (bulkEditForm.checkIn.trim()) {
+              updated.checkIn = bulkEditForm.checkIn.trim();
+            }
+            if (bulkEditForm.checkOut.trim()) {
+              updated.checkOut = bulkEditForm.checkOut.trim();
+            }
+            if (bulkEditForm.isRequired !== "UNCHANGED") {
+              const req = bulkEditForm.isRequired === "YES";
+              updated.isRequired = req;
+              if (!req && bulkEditForm.commentType === "UNCHANGED") {
+                updated.commentType = "Not Required to Come";
+                if (!NOT_REQUIRED_REASONS.includes(updated.commentDetail)) {
+                  updated.commentDetail = "Holiday Rested";
+                }
+              } else if (req && bulkEditForm.commentType === "UNCHANGED" && updated.commentType === "Not Required to Come") {
+                updated.commentType = "Shift Completed";
+                updated.commentDetail = "";
+              }
+            }
+            if (bulkEditForm.commentType !== "UNCHANGED") {
+              updated.commentType = bulkEditForm.commentType;
+              if (bulkEditForm.commentType === "Not Required to Come") {
+                updated.isRequired = false;
+                updated.commentDetail = bulkEditForm.commentDetail.trim() || "Holiday Rested";
+              } else if (bulkEditForm.commentType === "Shift Completed") {
+                updated.isRequired = true;
+                updated.commentDetail = "";
+              } else {
+                updated.isRequired = true;
+                if (bulkEditForm.commentDetail.trim()) {
+                  updated.commentDetail = bulkEditForm.commentDetail.trim();
+                } else if (NOT_REQUIRED_REASONS.includes(updated.commentDetail)) {
+                  updated.commentDetail = "";
+                }
+              }
+            } else if (bulkEditForm.commentDetail.trim()) {
+              updated.commentDetail = bulkEditForm.commentDetail.trim();
+            }
+
+            return updated;
+          })
+        );
+
+        setIsBulkEditModalOpen(false);
+        setSaveNotice(`${count} ${count === 1 ? "agent" : "agents"} updated successfully!`);
+        setTimeout(() => setSaveNotice(""), 3500);
       };
 
       const handleSaveAgentForm = (e) => {
@@ -1217,7 +1312,8 @@
         isAvailabilityModalOpen,
         availabilityResult,
         targetPercentage,
-        selectedAgentIds
+        selectedAgentIds,
+        isBulkEditModalOpen
       ]);
 
       return (
@@ -1601,6 +1697,18 @@
                   </div>
 
                   <div className="flex items-center gap-2">
+                    <button
+                      onClick={() => triggerMgmtProtectedAction("BULK_EDIT_MODAL", selectedAgentIds)}
+                      className={`px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-colors shadow-sm ${
+                        isDarkMode
+                          ? "bg-amber-500 hover:bg-amber-400 text-slate-950"
+                          : "bg-blue-900 hover:bg-blue-800 text-amber-400"
+                      }`}
+                    >
+                      <i data-lucide="edit-3" className="w-3.5 h-3.5"></i>
+                      <span>Bulk Edit</span>
+                    </button>
+
                     <button
                       onClick={() => triggerMgmtProtectedAction("BULK_DELETE", selectedAgentIds)}
                       className="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold flex items-center gap-1.5 transition-colors shadow-sm"
@@ -2180,6 +2288,8 @@
                     ? "Enter management credentials to view all countries simultaneously."
                     : mgmtActionPayload?.type === "BULK_DELETE"
                     ? `Enter credentials to permanently remove ${mgmtActionPayload.payload.size} selected agent(s).`
+                    : mgmtActionPayload?.type === "BULK_EDIT_MODAL"
+                    ? `Enter credentials to edit ${mgmtActionPayload.payload.size} selected agent(s) simultaneously.`
                     : mgmtActionPayload?.type === "REMOVE_HOLIDAY"
                     ? `Enter credentials to permanently delete holiday: "${holidaysList.find(h => h.id === mgmtActionPayload.payload)?.name || mgmtActionPayload.payload}".`
                     : "Enter authorized credentials to modify agent roster data."}
@@ -2224,6 +2334,187 @@
                       }`}
                     >
                       Authorize
+                    </button>
+                  </div>
+                </form>
+              </div>
+            </div>
+          )}
+
+          {/* MODAL: BULK EDIT MULTIPLE AGENTS */}
+          {isBulkEditModalOpen && (
+            <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+              <div className={`border rounded-2xl max-w-lg w-full p-6 shadow-2xl relative max-h-[90vh] overflow-y-auto ${
+                isDarkMode ? "bg-slate-900 border-amber-500/40" : "bg-yellow-100 border-blue-900 text-blue-950"
+              }`}>
+                <div className={`flex items-center justify-between border-b pb-3 mb-4 ${isDarkMode ? "border-slate-800" : "border-blue-900"}`}>
+                  <div>
+                    <h3 className={`text-base font-bold uppercase tracking-wider flex items-center gap-2 ${isDarkMode ? "text-amber-400" : "text-blue-900"}`}>
+                      <i data-lucide="users" className="w-4 h-4"></i>
+                      <span>Bulk Edit ({selectedAgentIds.size} Selected)</span>
+                    </h3>
+                    <p className={`text-[11px] mt-0.5 ${isDarkMode ? "text-slate-400" : "text-blue-900/70"}`}>
+                      Leave any field blank or "No Change" to keep each agent's existing value.
+                    </p>
+                  </div>
+                  <button onClick={() => setIsBulkEditModalOpen(false)} className={`hover:text-white ${isDarkMode ? "text-slate-400" : "text-blue-900/70"}`}>✕</button>
+                </div>
+
+                <form onSubmit={handleSaveBulkEdit} className="space-y-3.5 text-xs">
+                  <div>
+                    <label className={`font-bold block mb-1 uppercase text-[10px] ${isDarkMode ? "text-slate-400" : "text-blue-900/70"}`}>Country</label>
+                    <select
+                      value={bulkEditForm.country}
+                      onChange={(e) => setBulkEditForm({ ...bulkEditForm, country: e.target.value })}
+                      className={`w-full border rounded-xl px-3 py-2 focus:outline-none ${
+                        isDarkMode ? "bg-slate-950 border-slate-700 focus:border-amber-400 text-white" : "bg-yellow-50 border-blue-900 focus:border-blue-900 text-blue-950"
+                      }`}
+                    >
+                      <option value="" className="bg-slate-900 text-slate-400">— No Change —</option>
+                      {COUNTRY_LIST.map(c => (
+                        <option key={c} value={c} className="bg-slate-900 text-white">{c}</option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className={`font-bold block mb-1 uppercase text-[10px] ${isDarkMode ? "text-slate-400" : "text-blue-900/70"}`}>Team / Department</label>
+                      <input
+                        type="text"
+                        placeholder="No change..."
+                        value={bulkEditForm.team}
+                        onChange={(e) => setBulkEditForm({ ...bulkEditForm, team: e.target.value })}
+                        className={`w-full border rounded-xl px-3 py-2 focus:outline-none ${
+                          isDarkMode ? "bg-slate-950 border-slate-700 focus:border-amber-400 text-white placeholder-slate-600" : "bg-yellow-50 border-blue-900 focus:border-blue-900 text-blue-950 placeholder-blue-900/40"
+                        }`}
+                      />
+                    </div>
+
+                    <div>
+                      <label className={`font-bold block mb-1 uppercase text-[10px] ${isDarkMode ? "text-slate-400" : "text-blue-900/70"}`}>Direct Supervisor</label>
+                      <input
+                        type="text"
+                        placeholder="No change..."
+                        value={bulkEditForm.supervisor}
+                        onChange={(e) => setBulkEditForm({ ...bulkEditForm, supervisor: e.target.value })}
+                        className={`w-full border rounded-xl px-3 py-2 focus:outline-none ${
+                          isDarkMode ? "bg-slate-950 border-slate-700 focus:border-amber-400 text-white placeholder-slate-600" : "bg-yellow-50 border-blue-900 focus:border-blue-900 text-blue-950 placeholder-blue-900/40"
+                        }`}
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-3 pt-1">
+                    <div>
+                      <label className={`font-bold block mb-1 uppercase text-[10px] ${isDarkMode ? "text-slate-400" : "text-blue-900/70"}`}>Check In</label>
+                      <input
+                        type="text"
+                        placeholder="e.g. 8:00:00 AM"
+                        value={bulkEditForm.checkIn}
+                        onChange={(e) => setBulkEditForm({ ...bulkEditForm, checkIn: e.target.value })}
+                        className={`w-full border rounded-xl px-3 py-2 font-mono focus:outline-none ${
+                          isDarkMode ? "bg-slate-950 border-slate-700 focus:border-amber-400 text-white placeholder-slate-600" : "bg-yellow-50 border-blue-900 focus:border-blue-900 text-blue-950 placeholder-blue-900/40"
+                        }`}
+                      />
+                    </div>
+
+                    <div>
+                      <label className={`font-bold block mb-1 uppercase text-[10px] ${isDarkMode ? "text-slate-400" : "text-blue-900/70"}`}>Check Out</label>
+                      <input
+                        type="text"
+                        placeholder="e.g. 5:00:00 PM"
+                        value={bulkEditForm.checkOut}
+                        onChange={(e) => setBulkEditForm({ ...bulkEditForm, checkOut: e.target.value })}
+                        className={`w-full border rounded-xl px-3 py-2 font-mono focus:outline-none ${
+                          isDarkMode ? "bg-slate-950 border-slate-700 focus:border-amber-400 text-white placeholder-slate-600" : "bg-yellow-50 border-blue-900 focus:border-blue-900 text-blue-950 placeholder-blue-900/40"
+                        }`}
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-3 pt-1">
+                    <div>
+                      <label className={`font-bold block mb-1 uppercase text-[10px] ${isDarkMode ? "text-slate-400" : "text-blue-900/70"}`}>Required to Work?</label>
+                      <select
+                        value={bulkEditForm.isRequired}
+                        onChange={(e) => setBulkEditForm({ ...bulkEditForm, isRequired: e.target.value })}
+                        className={`w-full border rounded-xl px-3 py-2 focus:outline-none ${
+                          isDarkMode ? "bg-slate-950 border-slate-700 focus:border-amber-400 text-white" : "bg-yellow-50 border-blue-900 focus:border-blue-900 text-blue-950"
+                        }`}
+                      >
+                        <option value="UNCHANGED" className="bg-slate-900 text-slate-400">— No Change —</option>
+                        <option value="YES" className="bg-slate-900 text-amber-400 font-bold">YES • REQUIRED</option>
+                        <option value="NO" className="bg-slate-900 text-slate-300 font-bold">NO • OFF</option>
+                      </select>
+                    </div>
+
+                    <div>
+                      <label className={`font-bold block mb-1 uppercase text-[10px] ${isDarkMode ? "text-slate-400" : "text-blue-900/70"}`}>Main Status</label>
+                      <select
+                        value={bulkEditForm.commentType}
+                        onChange={(e) => setBulkEditForm({ ...bulkEditForm, commentType: e.target.value })}
+                        className={`w-full border rounded-xl px-3 py-2 focus:outline-none ${
+                          isDarkMode ? "bg-slate-950 border-slate-700 focus:border-amber-400 text-white" : "bg-yellow-50 border-blue-900 focus:border-blue-900 text-blue-950"
+                        }`}
+                      >
+                        <option value="UNCHANGED" className="bg-slate-900 text-slate-400">— No Change —</option>
+                        <option value="Shift Completed" className="bg-slate-900 text-white">Shift Completed</option>
+                        <option value="Early Out at" className="bg-slate-900 text-white">Early Out at</option>
+                        <option value="Late In at" className="bg-slate-900 text-white">Late In at</option>
+                        <option value="Not Required to Come" className="bg-slate-900 text-white">Not Required to Come</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  {(bulkEditForm.commentType === "Not Required to Come" || bulkEditForm.commentType === "Early Out at" || bulkEditForm.commentType === "Late In at") && (
+                    <div>
+                      <label className={`font-bold block mb-1 uppercase text-[10px] ${isDarkMode ? "text-slate-400" : "text-blue-900/70"}`}>
+                        {bulkEditForm.commentType === "Not Required to Come" ? "Off Reason" : "Exception Time (e.g. 2:30 PM)"}
+                      </label>
+                      {bulkEditForm.commentType === "Not Required to Come" ? (
+                        <select
+                          value={bulkEditForm.commentDetail || "Holiday Rested"}
+                          onChange={(e) => setBulkEditForm({ ...bulkEditForm, commentDetail: e.target.value })}
+                          className={`w-full border rounded-xl px-3 py-2 focus:outline-none ${
+                            isDarkMode ? "bg-slate-950 border-slate-700 focus:border-amber-400 text-amber-400" : "bg-yellow-50 border-blue-900 focus:border-blue-900 text-blue-900"
+                          }`}
+                        >
+                          {NOT_REQUIRED_REASONS.map(reason => (
+                            <option key={reason} value={reason} className="bg-slate-900 text-white">{reason}</option>
+                          ))}
+                        </select>
+                      ) : (
+                        <input
+                          type="text"
+                          placeholder="e.g. 2:30 PM"
+                          value={bulkEditForm.commentDetail}
+                          onChange={(e) => setBulkEditForm({ ...bulkEditForm, commentDetail: e.target.value })}
+                          className={`w-full border rounded-xl px-3 py-2 font-mono focus:outline-none ${
+                            isDarkMode ? "bg-slate-950 border-amber-500 text-amber-300" : "bg-yellow-50 border-blue-900 text-blue-900"
+                          }`}
+                        />
+                      )}
+                    </div>
+                  )}
+
+                  <div className={`flex gap-2 pt-3 border-t ${isDarkMode ? "border-slate-800" : "border-blue-900"}`}>
+                    <button
+                      type="button"
+                      onClick={() => setIsBulkEditModalOpen(false)}
+                      className={`flex-1 py-2.5 rounded-xl text-xs font-bold transition-colors ${
+                        isDarkMode ? "bg-slate-800 hover:bg-slate-700 text-slate-300" : "bg-yellow-200 hover:bg-yellow-300 text-blue-900 border border-blue-900"
+                      }`}
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="submit"
+                      className={`flex-1 py-2.5 rounded-xl text-xs font-bold transition-colors shadow-lg ${
+                        isDarkMode ? "bg-amber-500 hover:bg-amber-400 text-slate-950 shadow-amber-500/20" : "bg-blue-900 hover:bg-blue-800 text-amber-400 shadow-blue-900/20"
+                      }`}
+                    >
+                      Apply to {selectedAgentIds.size} {selectedAgentIds.size === 1 ? "Agent" : "Agents"}
                     </button>
                   </div>
                 </form>
