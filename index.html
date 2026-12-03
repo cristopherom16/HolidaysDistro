@@ -948,7 +948,11 @@
         const scheduleBreakdown = {};
         selectedStaff.forEach(a => {
           const key = `${a.checkIn} - ${a.checkOut}`;
-          scheduleBreakdown[key] = (scheduleBreakdown[key] || 0) + 1;
+          if (!scheduleBreakdown[key]) {
+            scheduleBreakdown[key] = { count: 0, teams: {} };
+          }
+          scheduleBreakdown[key].count += 1;
+          scheduleBreakdown[key].teams[a.team] = (scheduleBreakdown[key].teams[a.team] || 0) + 1;
         });
 
         const phoneSchedules = selectedStaff.filter(a => a.team.toLowerCase().includes("phone")).map(a => a.checkIn);
@@ -1949,13 +1953,31 @@
                       <h4 className={`text-xs font-bold uppercase tracking-wider mb-2 ${isDarkMode ? "text-slate-400" : "text-blue-900/70"}`}>
                         Recommended Shift Schedule Breakdown:
                       </h4>
-                      <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs">
-                        {Object.entries(availabilityResult.scheduleBreakdown).map(([shift, count]) => (
-                          <div key={shift} className={`p-2 rounded-lg border flex items-center justify-between ${
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+                        {Object.entries(availabilityResult.scheduleBreakdown).map(([shift, info]) => (
+                          <div key={shift} className={`p-2.5 rounded-lg border flex flex-col justify-between gap-1.5 ${
                             isDarkMode ? "bg-slate-950 border-slate-800 text-slate-300" : "bg-yellow-50 border-blue-900 text-blue-900"
                           }`}>
-                            <span className="font-mono text-[11px]">{shift}</span>
-                            <span className="font-black px-1.5 py-0.5 rounded bg-indigo-500/20 text-amber-600 dark:text-indigo-400">{count}</span>
+                            <div className="flex items-center justify-between">
+                              <span className="font-mono text-[11px] font-bold">{shift}</span>
+                              <span className="font-black px-1.5 py-0.5 rounded bg-indigo-500/20 text-amber-600 dark:text-indigo-400">
+                                {info.count} {info.count === 1 ? "Agent" : "Agents"}
+                              </span>
+                            </div>
+                            <div className="flex flex-wrap gap-1 pt-0.5 border-t border-slate-800/50 dark:border-slate-800/80">
+                              {Object.entries(info.teams).map(([teamName, teamCount]) => (
+                                <span
+                                  key={teamName}
+                                  className={`text-[10px] font-semibold px-1.5 py-0.5 rounded border ${
+                                    isDarkMode
+                                      ? "bg-slate-900 border-slate-700/80 text-amber-300/90"
+                                      : "bg-yellow-200/80 border-blue-900 text-blue-900"
+                                  }`}
+                                >
+                                  {teamName}: {teamCount}
+                                </span>
+                              ))}
+                            </div>
                           </div>
                         ))}
                       </div>
