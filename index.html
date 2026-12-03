@@ -216,6 +216,148 @@
       { id: "christmas", name: "Christmas Day (Dec 25, 2026)" }
     ];
 
+    const SCHEDULE_UPDATES_MAP = {
+      "Andrea Mansilla": { checkIn: "7:00:00 AM", checkOut: "4:00:00 PM" },
+      "Kevin Lopez": { checkIn: "9:00:00 AM", checkOut: "6:00:00 PM" },
+      "Jonathan Mejia": { checkIn: "7:00:00 AM", checkOut: "4:00:00 PM" },
+      "Diego Gonzalez": { checkIn: "10:00:00 AM", checkOut: "7:00:00 PM" },
+      "Brian Lopez": { checkIn: "7:00:00 AM", checkOut: "4:00:00 PM" },
+      "Daniel E. Hernandez Soto": { checkIn: "7:00:00 AM", checkOut: "4:00:00 PM" },
+      "Marvin Sandoval": { checkIn: "7:00:00 AM", checkOut: "4:00:00 PM" },
+      "Cristopher Orellana": { checkIn: "8:00:00 AM", checkOut: "5:00:00 PM" },
+      "Diana Solis": { checkIn: "8:00:00 AM", checkOut: "5:00:00 PM" },
+      "Armando Valenzuela": { checkIn: "7:00:00 AM", checkOut: "4:00:00 PM" },
+      "Karen Medinilla": { checkIn: "9:00:00 AM", checkOut: "6:00:00 PM" },
+      "Pablo Saquilmer": { checkIn: "7:00:00 AM", checkOut: "4:00:00 PM" },
+      "Ana Lucia Herrera": { checkIn: "7:00:00 AM", checkOut: "4:00:00 PM" },
+      "Emilia Mishel Chajon Perez": { checkIn: "8:00:00 AM", checkOut: "5:00:00 PM" },
+      "Jorge David Corado Saban": { checkIn: "8:30:00 AM", checkOut: "5:30:00 PM" },
+      "Emely Hernandez": { checkIn: "7:00:00 AM", checkOut: "4:00:00 PM" },
+      "Diana Abigail Orozco Alvarez": { checkIn: "10:00:00 AM", checkOut: "7:00:00 PM" },
+      "Rudy Herrera": { checkIn: "12:00:00 PM", checkOut: "9:00:00 PM" },
+      "Jose Arriaga": { checkIn: "8:00:00 AM", checkOut: "5:00:00 PM" },
+      "Manuel Juarez": { checkIn: "9:00:00 AM", checkOut: "6:00:00 PM" },
+      "Sergio David Chigüil Reyes": { checkIn: "7:00:00 AM", checkOut: "4:00:00 PM" },
+      "Esvin Gomez": { checkIn: "7:00:00 AM", checkOut: "4:00:00 PM" },
+      "Edgar Enrique Castillo Linares": { checkIn: "7:00:00 AM", checkOut: "4:00:00 PM" },
+      "Brandon Vasquez": { checkIn: "7:00:00 AM", checkOut: "4:00:00 PM" },
+      "Samantha Chinchilla": { checkIn: "7:00:00 AM", checkOut: "4:00:00 PM" },
+      "Celina Esmeralda Franco Ramirez": { checkIn: "7:00:00 AM", checkOut: "4:00:00 PM" },
+      "Froy Cesar Oswaldo Gonzalez Davila": { checkIn: "7:00:00 AM", checkOut: "4:00:00 PM" },
+      "Luis Gonzalez": { checkIn: "7:00:00 AM", checkOut: "4:00:00 PM" },
+      "Melanie Annelisse Garcia Marin": { checkIn: "8:00:00 AM", checkOut: "5:00:00 PM" },
+      "Josue Sucuc": { checkIn: "8:00:00 AM", checkOut: "5:00:00 PM" },
+      "Luis Ajche": { checkIn: "9:00:00 AM", checkOut: "6:00:00 PM" },
+      "Jorge Marco Geovani Najera Barillas": { checkIn: "10:00:00 AM", checkOut: "7:00:00 PM" },
+      "Otto de la Cruz": { checkIn: "6:30:00 AM", checkOut: "3:30:00 PM" },
+      "Manfredo Monterroso": { checkIn: "7:00:00 AM", checkOut: "4:00:00 PM" },
+      "Eunice Sir": { checkIn: "7:00:00 AM", checkOut: "4:00:00 PM" },
+      "Gustavo Lopez": { checkIn: "7:00:00 AM", checkOut: "4:00:00 PM" },
+      "Kener Lee": { checkIn: "8:00:00 AM", checkOut: "5:00:00 PM" },
+      "Ariel Antonio Yaegui Mazate": { checkIn: "8:00:00 AM", checkOut: "5:00:00 PM" },
+      "Acsa Marroquin": { checkIn: "8:00:00 AM", checkOut: "5:00:00 PM" },
+      "Juan Carlos Avedaño": { checkIn: "9:00:00 AM", checkOut: "6:00:00 PM" },
+      "Cesar David Lopez Colaj": { checkIn: "10:00:00 AM", checkOut: "7:00:00 PM" },
+      "Ana Maria Melendez": { checkIn: "7:00:00 AM", checkOut: "4:00:00 PM" },
+      "Monica Lopez": { checkIn: "7:00:00 AM", checkOut: "4:00:00 PM" },
+      "Marco Ovalle": { checkIn: "8:00:00 AM", checkOut: "5:00:00 PM" },
+      "Kathering Santos": { checkIn: "9:00:00 AM", checkOut: "6:00:00 PM" },
+      "Lynda Isabel Escobedo de Leon": { checkIn: "9:00:00 AM", checkOut: "6:00:00 PM" },
+      "Julio Cortez": { checkIn: "6:00:00 AM", checkOut: "3:00:00 PM" },
+      "Alex Margarito Tum Coyote": { checkIn: "6:00:00 AM", checkOut: "3:00:00 PM" },
+      "Omar Gomez": { checkIn: "7:00:00 AM", checkOut: "4:00:00 PM" },
+      "Luis Escobar": { checkIn: "7:30:00 AM", checkOut: "4:30:00 PM" },
+      "Andy Pineda": { checkIn: "7:30:00 AM", checkOut: "4:30:00 PM" },
+      "Edgar Palomo": { checkIn: "7:30:00 AM", checkOut: "4:30:00 PM" },
+      "Jonathan Pirir": { checkIn: "8:00:00 AM", checkOut: "5:00:00 PM" },
+      "Yossi Martinez": { checkIn: "9:00:00 AM", checkOut: "6:00:00 PM" },
+      "Alejandra Manco": { checkIn: "9:00:00 AM", checkOut: "6:00:00 AM" },
+      "Kevin Cadavid": { checkIn: "9:00:00 AM", checkOut: "6:00:00 AM" },
+      "Andrea Niño": { checkIn: "9:00:00 AM", checkOut: "6:00:00 AM" },
+      "Alexander Jaramillo Alvarado": { checkIn: "9:00:00 AM", checkOut: "6:00:00 AM" },
+      "Michelle Daniela Marquez Rodriguez": { checkIn: "9:00:00 AM", checkOut: "6:00:00 AM" },
+      "Nury Garcia": { checkIn: "10:00:00 AM", checkOut: "7:00:00 AM" },
+      "Jenny Jakosalem": { checkIn: "17:00:00", checkOut: "2:00:00" },
+      "Marianne Abigail Velasco": { checkIn: "17:00:00", checkOut: "2:00:00" },
+      "Mary Joy Rafols": { checkIn: "16:00:00", checkOut: "1:00:00" },
+      "Kyle Andrei Abad": { checkIn: "22:00:00", checkOut: "7:00:00" },
+      "Aaron Gozum": { checkIn: "17:00:00", checkOut: "2:00:00" },
+      "Ann Jules Dayuta": { checkIn: "22:00:00", checkOut: "7:00:00" },
+      "Dean Spencer": { checkIn: "6:00:00 AM", checkOut: "3:30:00 PM" },
+      "Stephanie Temple": { checkIn: "7:00:00 AM", checkOut: "4:30:00 PM" },
+      "Kellyneth Estrada": { checkIn: "7:00:00 AM", checkOut: "4:30:00 PM" },
+      "Alexander Santamaria": { checkIn: "7:00:00 AM", checkOut: "4:30:00 PM" },
+      "Sonia Jimenez": { checkIn: "7:00:00 AM", checkOut: "4:30:00 PM" },
+      "Zinedine Moscote": { checkIn: "8:30:00 AM", checkOut: "6:00:00 PM" },
+      "Felix Torres": { checkIn: "9:30:00 AM", checkOut: "7:00:00 PM" },
+      "Keyren Fuertes": { checkIn: "6:00:00 AM", checkOut: "3:30:00 PM" },
+      "Shindana Redwood": { checkIn: "8:30:00 AM", checkOut: "5:30:00 AM" },
+      "Marielys Tejada": { checkIn: "9:30:00 AM", checkOut: "7:00:00 PM" },
+      "Benneth Smith": { checkIn: "7:30:00 AM", checkOut: "5:00:00 PM" },
+      "Jesus Rios": { checkIn: "8:00:00 AM", checkOut: "5:30:00 PM" },
+      "Marie Claire Perez": { checkIn: "8:00:00 AM", checkOut: "5:30:00 PM" },
+      "Marcos Anibal Botello Espinosa": { checkIn: "8:30:00 AM", checkOut: "6:00:00 PM" },
+      "Jose Del Carmen Rodriguez Rosas": { checkIn: "9:30:00 AM", checkOut: "7:00:00 PM" },
+      "Kevin Williams": { checkIn: "9:30:00 AM", checkOut: "7:00:00 PM" },
+      "Daniela Cerezo": { checkIn: "8:00:00 AM", checkOut: "6:00:00 PM" },
+      "Eduardo Bellamy": { checkIn: "9:00:00 AM", checkOut: "7:00:00 PM" },
+      "Daneil Facey": { checkIn: "8:00:00 AM", checkOut: "5:00:00 PM" },
+      "Shanique Kelly": { checkIn: "8:00:00 AM", checkOut: "5:00:00 PM" },
+      "Leona Wallace": { checkIn: "8:00:00 AM", checkOut: "5:00:00 PM" },
+      "Vashaun Thompson": { checkIn: "8:00:00 AM", checkOut: "5:00:00 PM" },
+      "Alex Scarlett": { checkIn: "9:00:00 AM", checkOut: "6:00:00 PM" },
+      "Michelle Salmon": { checkIn: "10:00:00 AM", checkOut: "7:00:00 PM" },
+      "Kenford Morris": { checkIn: "8:00:00 AM", checkOut: "5:00:00 PM" },
+      "Kia Francis": { checkIn: "10:00:00 AM", checkOut: "7:00:00 PM" },
+      "Tevin Smallwood": { checkIn: "10:00:00 AM", checkOut: "7:00:00 PM" },
+      "Shiyan Lee": { checkIn: "10:00:00 AM", checkOut: "7:00:00 PM" },
+      "Abigayle Gentles": { checkIn: "8:00:00 AM", checkOut: "5:00:00 PM" },
+      "Akeem Reid": { checkIn: "8:00:00 AM", checkOut: "5:00:00 PM" },
+      "Chantal Pancho": { checkIn: "9:00:00 AM", checkOut: "6:00:00 PM" },
+      "Galilea Danae Gutierrez Fregoso": { checkIn: "8:00:00 AM", checkOut: "5:00:00 PM" },
+      "Israel Calderón Arias": { checkIn: "8:00:00 AM", checkOut: "5:00:00 PM" },
+      "Bruno Alfonso Rodriguez Lucio": { checkIn: "8:00:00 AM", checkOut: "5:00:00 PM" },
+      "Joseth Belem Huerta Rodriguez": { checkIn: "7:00:00 AM", checkOut: "4:00:00 PM" },
+      "Cesar Alexis Sanchez Larios": { checkIn: "8:00:00 AM", checkOut: "5:00:00 PM" },
+      "Danae Castillo Fregoso": { checkIn: "8:00:00 AM", checkOut: "5:00:00 PM" },
+      "Kevin Gordoa Ibarra": { checkIn: "9:00:00 AM", checkOut: "6:00:00 PM" },
+      "Daniel Sebastian Pelayo Zarate": { checkIn: "9:00:00 AM", checkOut: "6:00:00 PM" },
+      "Fernando Daniel Ramirez Rodriguez": { checkIn: "6:00:00 AM", checkOut: "3:00:00 AM" },
+      "Mariana Velasquez Cruz": { checkIn: "10:00:00 AM", checkOut: "7:00:00 PM" },
+      "Maria Fernanda Saucedo Marquez": { checkIn: "8:00:00 AM", checkOut: "5:00:00 PM" },
+      "Irving Reyes Neri": { checkIn: "8:00:00 AM", checkOut: "5:00:00 PM" },
+      "Sabdy Alvarez": { checkIn: "7:00:00 AM", checkOut: "4:00:00 PM" },
+      "Sebastian Chavez": { checkIn: "8:00:00 AM", checkOut: "5:00:00 PM" },
+      "Carlos Rios": { checkIn: "10:00:00 AM", checkOut: "7:00:00 PM" }
+    };
+
+    function applyScheduleUpdatesToHolidaysData(dataObj) {
+      if (!dataObj || typeof dataObj !== "object") return { updated: dataObj, changed: false };
+      let changed = false;
+      const updated = {};
+
+      for (const [holidayId, roster] of Object.entries(dataObj)) {
+        if (!Array.isArray(roster)) {
+          updated[holidayId] = roster;
+          continue;
+        }
+        updated[holidayId] = roster.map(agent => {
+          const cleanName = (agent.name || "").replace(/\s+/g, " ").trim();
+          const newSched = SCHEDULE_UPDATES_MAP[cleanName];
+          if (newSched && (agent.checkIn !== newSched.checkIn || agent.checkOut !== newSched.checkOut)) {
+            changed = true;
+            return {
+              ...agent,
+              checkIn: newSched.checkIn,
+              checkOut: newSched.checkOut
+            };
+          }
+          return agent;
+        });
+      }
+      return { updated, changed };
+    }
+
     const INITIAL_ROSTER = [
       // Guatemala
       { id: "GUA-1", name: "Andrea Mansilla", country: "Guatemala", team: "Management", supervisor: "US Team", checkIn: "7:00:00 AM", checkOut: "4:00:00 PM", isRequired: true, commentType: "Shift Completed", commentDetail: "" },
@@ -509,7 +651,13 @@
             const list = await idb.get("OFFICIAL_HOLIDAYS_CATALOG");
             const data = await idb.get("OFFICIAL_HOLIDAY_REPORTS_V4");
             if (list && Array.isArray(list)) setHolidaysList(list);
-            if (data && typeof data === "object") setHolidaysData(data);
+            if (data && typeof data === "object") {
+              const { updated, changed } = applyScheduleUpdatesToHolidaysData(data);
+              setHolidaysData(updated);
+              if (changed) {
+                idb.set("OFFICIAL_HOLIDAY_REPORTS_V4", updated);
+              }
+            }
           } catch (e) {
             console.error("IndexedDB local error:", e);
           }
@@ -527,9 +675,13 @@
                 },
                 (remoteData) => {
                   if (remoteData && typeof remoteData === "object") {
+                    const { updated, changed } = applyScheduleUpdatesToHolidaysData(remoteData);
                     isRemoteUpdate.current = true;
-                    setHolidaysData(remoteData);
-                    idb.set("OFFICIAL_HOLIDAY_REPORTS_V4", remoteData);
+                    setHolidaysData(updated);
+                    idb.set("OFFICIAL_HOLIDAY_REPORTS_V4", updated);
+                    if (changed) {
+                      window.FirebaseBridge.saveData(updated).catch(e => console.error("Firebase schedule sync failed:", e));
+                    }
                     setTimeout(() => { isRemoteUpdate.current = false; }, 200);
                   }
                 }
