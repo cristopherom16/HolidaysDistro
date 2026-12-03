@@ -396,6 +396,30 @@
       return hours * 60 + minutes;
     }
 
+    function formatMinutesToTime(totalMinutes) {
+      let mins = Math.max(360, Math.min(1140, totalMinutes));
+      const h24 = Math.floor(mins / 60);
+      const ampm = h24 >= 12 ? "PM" : "AM";
+      let h12 = h24 % 12;
+      if (h12 === 0) h12 = 12;
+      return `${h12}:00:00 ${ampm}`;
+    }
+
+    function normalizeHourlyShift(checkInStr) {
+      let startM = parseTimeToMinutes(checkInStr);
+      if (startM === null) startM = 480; // Default 8:00 AM
+      let startHour = Math.floor(startM / 60);
+      // Clamp start hour between 6 AM (6) and 10 AM (10) so a 9-hour shift fits inside 6 AM - 7 PM
+      if (startHour < 6) startHour = 6;
+      if (startHour > 10) startHour = 10;
+      const endHour = startHour + 9;
+      return {
+        startM: startHour * 60,
+        endM: endHour * 60,
+        label: `${formatMinutesToTime(startHour * 60)} - ${formatMinutesToTime(endHour * 60)}`
+      };
+    }
+
     function calculateHoursWorked(agent) {
       if (!agent) return { hours: 0, text: "0.0 hrs" };
 
@@ -945,19 +969,36 @@
 
         const selectedIds = new Set(selectedStaff.map(a => a.id));
 
-        const scheduleBreakdown = {};
+        const scheduleMap = {};
+        let covers6AM = false;
+        let covers7PM = false;
+
         selectedStaff.forEach(a => {
-          const key = `${a.checkIn} - ${a.checkOut}`;
-          if (!scheduleBreakdown[key]) {
-            scheduleBreakdown[key] = { count: 0, teams: {} };
+          const normalized = normalizeHourlyShift(a.checkIn);
+          if (a.team.toLowerCase().includes("phone")) {
+            if (normalized.startM <= 360) covers6AM = true;
+            if (normalized.endM >= 1140) covers7PM = true;
           }
-          scheduleBreakdown[key].count += 1;
-          scheduleBreakdown[key].teams[a.team] = (scheduleBreakdown[key].teams[a.team] || 0) + 1;
+          if (!scheduleMap[normalized.label]) {
+            scheduleMap[normalized.label] = {
+              startM: normalized.startM,
+              count: 0,
+              teams: {}
+            };
+          }
+          scheduleMap[normalized.label].count += 1;
+          scheduleMap[normalized.label].teams[a.team] = (scheduleMap[normalized.label].teams[a.team] || 0) + 1;
         });
 
-        const phoneSchedules = selectedStaff.filter(a => a.team.toLowerCase().includes("phone")).map(a => a.checkIn);
-        const covers6AM = phoneSchedules.some(s => (parseTimeToMinutes(s) || 9999) <= 360);
-        const covers7PM = selectedStaff.filter(a => a.team.toLowerCase().includes("phone")).some(a => (parseTimeToMinutes(a.checkOut) || 0) >= 1140);
+        const scheduleBreakdown = {};
+        Object.entries(scheduleMap)
+          .sort((a, b) => a[1].startM - b[1].startM)
+          .forEach(([label, data]) => {
+            scheduleBreakdown[label] = {
+              count: data.count,
+              teams: data.teams
+            };
+          });
 
         setAvailabilityResult({
           percentage: pct,
@@ -1881,7 +1922,7 @@
                     Select Target Coverage Percentage:
                   </label>
                   <div className="flex flex-wrap gap-2">
-                    {[50, 60, 70, 80, 90, 100].map(pct => (
+                    {[10, 20, 30, 40, 50, 60, 70, 80, 90, 100].map(pct => (
                       <button
                         key={pct}
                         type="button"
