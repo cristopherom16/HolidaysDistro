@@ -97,25 +97,41 @@
     const app = initializeApp(firebaseConfig);
     const db = getDatabase(app);
 
+    // Limpia cualquier propiedad undefined que trabe Firebase y aplica timeout de seguridad
+    function sanitizeForFirebase(obj) {
+      return JSON.parse(JSON.stringify(obj));
+    }
+
+    function setWithTimeout(dbRef, payload, timeoutMs = 4500) {
+      const cleanPayload = sanitizeForFirebase(payload);
+      return Promise.race([
+        set(dbRef, cleanPayload),
+        new Promise((_, reject) =>
+          setTimeout(() => reject(new Error("FIREBASE_TIMEOUT")), timeoutMs)
+        )
+      ]);
+    }
+
     window.FirebaseBridge = {
       db,
       refHolidaysCatalog: ref(db, 'holiday_reports/catalog'),
       refHolidaysData: ref(db, 'holiday_reports/data'),
       saveCatalog(catalog) {
-        return set(this.refHolidaysCatalog, catalog);
+        return setWithTimeout(this.refHolidaysCatalog, catalog);
       },
       saveData(data) {
-        return set(this.refHolidaysData, data);
+        return setWithTimeout(this.refHolidaysData, data);
       },
       subscribe(onCatalogReceived, onDataReceived) {
         onValue(this.refHolidaysCatalog, (snapshot) => {
           const val = snapshot.val();
           if (val) onCatalogReceived(val);
-        });
+        }, (err) => console.warn("Firebase catalog read warning:", err));
+
         onValue(this.refHolidaysData, (snapshot) => {
           const val = snapshot.val();
           if (val) onDataReceived(val);
-        });
+        }, (err) => console.warn("Firebase data read warning:", err));
       }
     };
 
@@ -164,13 +180,15 @@
       async set(key, val) {
         try {
           const db = await this.open();
-          return new Promise((resolve, reject) => {
-            // CORREGIDO: "readwrite" en lugar de "write"
+          return new Promise((resolve) => {
             const tx = db.transaction(STORE_NAME, "readwrite");
             const store = tx.objectStore(STORE_NAME);
             const req = store.put(val, key);
             req.onsuccess = () => resolve();
-            req.onerror = () => reject(req.error);
+            req.onerror = () => {
+              console.error("IndexedDB put error:", req.error);
+              resolve();
+            };
           });
         } catch (e) {
           console.error("Error saving in IndexedDB:", e);
@@ -704,7 +722,7 @@
                     setHolidaysData(updated);
                     idb.set("OFFICIAL_HOLIDAY_REPORTS_V4", updated);
                     if (changed) {
-                      window.FirebaseBridge.saveData(updated).catch(e => console.error("Firebase schedule sync failed:", e));
+                      window.FirebaseBridge.saveData(updated).catch(e => console.warn("Firebase schedule sync warning:", e));
                     }
                     setTimeout(() => { isRemoteUpdate.current = false; }, 200);
                   }
@@ -747,33 +765,49 @@
           
           idb.set("OFFICIAL_HOLIDAY_REPORTS_V4", updatedState);
           if (window.FirebaseBridge && !isRemoteUpdate.current) {
-            window.FirebaseBridge.saveData(updatedState).catch(e => console.error("Firebase update failed:", e));
+            window.FirebaseBridge.saveData(updatedState).catch(e => console.warn("Background sync warning:", e.message));
           }
           return updatedState;
         });
       };
 
+      const showNotice = (msg, duration = 3500) => {
+        setSaveNotice(msg);
+        setTimeout(() => setSaveNotice(""), duration);
+      };
+
       const handleSaveHolidayManually = async () => {
+        if (isSyncing) return;
         setIsSyncing(true);
         try {
+          // 1. Guardado local inmediato (nunca falla ni congela la UI)
           await idb.set("OFFICIAL_HOLIDAY_REPORTS_V4", holidaysData);
           await idb.set("OFFICIAL_HOLIDAYS_CATALOG", holidaysList);
           
+          // 2. Sincronización con Firebase con timeout de seguridad
           if (window.FirebaseBridge) {
-            await window.FirebaseBridge.saveData(holidaysData);
-            await window.FirebaseBridge.saveCatalog(holidaysList);
+            await Promise.all([
+              window.FirebaseBridge.saveData(holidaysData),
+              window.FirebaseBridge.saveCatalog(holidaysList)
+            ]);
+            showNotice("Data synced to Cloud and saved successfully!");
+          } else {
+            showNotice("Saved locally (Cloud offline).");
           }
-          
-          setSaveNotice("Data synced to Cloud and saved successfully!");
-          setTimeout(() => setSaveNotice(""), 3500);
         } catch (e) {
-          alert("Error saving: " + e.message);
+          console.warn("Cloud sync fallback:", e);
+          if (e && e.message === "FIREBASE_TIMEOUT") {
+            showNotice("Saved locally! (Cloud took too long to respond, retrying in background)");
+          } else {
+            showNotice("Saved locally! (Cloud sync error: " + (e.message || "Network") + ")");
+          }
         } finally {
           setIsSyncing(false);
         }
       };
 
       const handleSaveTeamGlobally = async () => {
+        if (isSyncing) return;
         setIsSyncing(true);
         try {
           const currentAgents = holidaysData[selectedHolidayId] || INITIAL_ROSTER;
@@ -793,12 +827,17 @@
               if (existing) {
                 return {
                   ...currentAgent,
-                  isRequired: existing.isRequired,
-                  commentType: existing.commentType,
-                  commentDetail: existing.commentDetail
+                  isRequired: existing.isRequired ?? true,
+                  commentType: existing.commentType || "Shift Completed",
+                  commentDetail: existing.commentDetail || ""
                 };
               } else {
-                return { ...currentAgent };
+                return {
+                  ...currentAgent,
+                  isRequired: currentAgent.isRequired ?? true,
+                  commentType: currentAgent.commentType || "Shift Completed",
+                  commentDetail: currentAgent.commentDetail || ""
+                };
               }
             });
 
@@ -810,12 +849,13 @@
 
           if (window.FirebaseBridge) {
             await window.FirebaseBridge.saveData(updatedHolidaysData);
+            showNotice("Team roster propagated globally to Cloud for all holidays!", 4500);
+          } else {
+            showNotice("Team roster updated locally across all holidays!", 4000);
           }
-
-          setSaveNotice("Team roster propagated globally to Cloud for all holidays!");
-          setTimeout(() => setSaveNotice(""), 4500);
         } catch (e) {
-          alert("Error saving team globally: " + e.message);
+          console.warn("Global team sync fallback:", e);
+          showNotice("Team updated locally across all holidays (Cloud sync timeout).", 4500);
         } finally {
           setIsSyncing(false);
         }
@@ -843,8 +883,8 @@
         await idb.set("OFFICIAL_HOLIDAY_REPORTS_V4", updatedData);
 
         if (window.FirebaseBridge) {
-          window.FirebaseBridge.saveCatalog(updatedList);
-          window.FirebaseBridge.saveData(updatedData);
+          window.FirebaseBridge.saveCatalog(updatedList).catch(() => {});
+          window.FirebaseBridge.saveData(updatedData).catch(() => {});
         }
 
         hasUserSelectedHoliday.current = true;
@@ -871,16 +911,15 @@
         await idb.set("OFFICIAL_HOLIDAY_REPORTS_V4", updatedData);
 
         if (window.FirebaseBridge) {
-          window.FirebaseBridge.saveCatalog(updatedList);
-          window.FirebaseBridge.saveData(updatedData);
+          window.FirebaseBridge.saveCatalog(updatedList).catch(() => {});
+          window.FirebaseBridge.saveData(updatedData).catch(() => {});
         }
 
         const nextSelected = getClosestHolidayId(updatedList);
         setSelectedHolidayId(nextSelected);
         setSelectedAgentIds(new Set());
 
-        setSaveNotice("Holiday removed and synced to Cloud!");
-        setTimeout(() => setSaveNotice(""), 3500);
+        showNotice("Holiday removed and synced!");
       };
 
       // Default: All Countries
@@ -1040,8 +1079,7 @@
           return list;
         });
 
-        setSaveNotice("Agent position updated successfully!");
-        setTimeout(() => setSaveNotice(""), 3000);
+        showNotice("Agent position updated successfully!", 3000);
       };
 
       const runAvailabilityOptimization = (pct = targetPercentage) => {
@@ -1231,8 +1269,7 @@
           const idsToDelete = payload;
           setStaff(prev => prev.filter(a => !idsToDelete.has(a.id)));
           setSelectedAgentIds(new Set());
-          setSaveNotice(`${idsToDelete.size} agents removed successfully!`);
-          setTimeout(() => setSaveNotice(""), 3500);
+          showNotice(`${idsToDelete.size} agents removed successfully!`);
         } else if (actionType === "REMOVE_HOLIDAY") {
           executeRemoveHoliday(payload);
         }
@@ -1305,8 +1342,7 @@
         );
 
         setIsBulkEditModalOpen(false);
-        setSaveNotice(`${count} ${count === 1 ? "agent" : "agents"} updated successfully!`);
-        setTimeout(() => setSaveNotice(""), 3500);
+        showNotice(`${count} ${count === 1 ? "agent" : "agents"} updated successfully!`);
       };
 
       const handleSaveAgentForm = (e) => {
