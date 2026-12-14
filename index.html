@@ -165,7 +165,7 @@
         try {
           const db = await this.open();
           return new Promise((resolve, reject) => {
-            const tx = db.transaction(STORE_NAME, "readwrite");
+            const tx = db.transaction(STORE_NAME, "write");
             const store = tx.objectStore(STORE_NAME);
             const req = store.put(val, key);
             req.onsuccess = () => resolve();
@@ -175,17 +175,6 @@
           console.error("Error saving in IndexedDB:", e);
         }
       }
-    };
-
-    const MANAGEMENT_AUTH_PASSWORD = "management2026!";
-
-    const COUNTRY_PASSWORDS = {
-      "Colombia": "HwyCOL2023",
-      "Guatemala": "HwyGUA2022",
-      "Jamaica": "HwyJAM2024",
-      "Mexico": "HwyMX2025",
-      "Panama": "HwyPAN2024",
-      "Philippines": "HwyPHI2023"
     };
 
     const COUNTRY_LIST = ["Guatemala", "Colombia", "Philippines", "Panama", "Jamaica", "Mexico"];
@@ -619,6 +608,29 @@
       return 9999999999000 + index;
     }
 
+    function getClosestHolidayId(list) {
+      if (!Array.isArray(list) || list.length === 0) return "labor";
+      const now = new Date();
+      now.setHours(0, 0, 0, 0);
+      const nowMs = now.getTime();
+
+      let closestId = list[0].id;
+      let minDiff = Infinity;
+
+      list.forEach((h, idx) => {
+        const weight = parseHolidayDateWeight(h, idx);
+        if (weight < 9999999999000) {
+          const diff = Math.abs(weight - nowMs);
+          if (diff < minDiff) {
+            minDiff = diff;
+            closestId = h.id;
+          }
+        }
+      });
+
+      return closestId;
+    }
+
     function App() {
       const [isDarkMode, setIsDarkMode] = useState(true);
 
@@ -634,13 +646,16 @@
       }, [isDarkMode]);
 
       const [holidaysList, setHolidaysList] = useState(DEFAULT_US_HOLIDAYS_2026);
-      const [selectedHolidayId, setSelectedHolidayId] = useState("labor");
-      const [holidaysData, setHolidaysData] = useState({ "labor": INITIAL_ROSTER });
+      const [selectedHolidayId, setSelectedHolidayId] = useState(() => getClosestHolidayId(DEFAULT_US_HOLIDAYS_2026));
+      const [holidaysData, setHolidaysData] = useState(() => ({
+        [getClosestHolidayId(DEFAULT_US_HOLIDAYS_2026)]: INITIAL_ROSTER
+      }));
       const [saveNotice, setSaveNotice] = useState("");
       const [selectedAgentIds, setSelectedAgentIds] = useState(new Set());
       const [isSyncing, setIsSyncing] = useState(false);
 
       const isRemoteUpdate = useRef(false);
+      const hasUserSelectedHoliday = useRef(false);
 
       // Drag and Drop State
       const [draggedAgentId, setDraggedAgentId] = useState(null);
@@ -650,7 +665,12 @@
           try {
             const list = await idb.get("OFFICIAL_HOLIDAYS_CATALOG");
             const data = await idb.get("OFFICIAL_HOLIDAY_REPORTS_V4");
-            if (list && Array.isArray(list)) setHolidaysList(list);
+            if (list && Array.isArray(list) && list.length > 0) {
+              setHolidaysList(list);
+              if (!hasUserSelectedHoliday.current) {
+                setSelectedHolidayId(getClosestHolidayId(list));
+              }
+            }
             if (data && typeof data === "object") {
               const { updated, changed } = applyScheduleUpdatesToHolidaysData(data);
               setHolidaysData(updated);
@@ -669,6 +689,9 @@
                   if (Array.isArray(remoteCatalog) && remoteCatalog.length > 0) {
                     isRemoteUpdate.current = true;
                     setHolidaysList(remoteCatalog);
+                    if (!hasUserSelectedHoliday.current) {
+                      setSelectedHolidayId(getClosestHolidayId(remoteCatalog));
+                    }
                     idb.set("OFFICIAL_HOLIDAYS_CATALOG", remoteCatalog);
                     setTimeout(() => { isRemoteUpdate.current = false; }, 200);
                   }
@@ -823,6 +846,7 @@
           window.FirebaseBridge.saveData(updatedData);
         }
 
+        hasUserSelectedHoliday.current = true;
         setSelectedHolidayId(newId);
         setNewHolidayName("");
         setNewHolidayDate("");
@@ -850,7 +874,7 @@
           window.FirebaseBridge.saveData(updatedData);
         }
 
-        const nextSelected = updatedList[0]?.id || "labor";
+        const nextSelected = getClosestHolidayId(updatedList);
         setSelectedHolidayId(nextSelected);
         setSelectedAgentIds(new Set());
 
@@ -858,22 +882,13 @@
         setTimeout(() => setSaveNotice(""), 3500);
       };
 
-      const [filterCountry, setFilterCountry] = useState("Guatemala");
+      // Default: All Countries
+      const [filterCountry, setFilterCountry] = useState("ALL");
       const [searchTerm, setSearchTerm] = useState("");
       const [filterTeam, setFilterTeam] = useState("ALL");
       const [filterSupervisor, setFilterSupervisor] = useState("ALL");
       const [filterRequirement, setFilterRequirement] = useState("ALL");
       const [filterComment, setFilterComment] = useState("ALL");
-
-      const [isCountryAuthOpen, setIsCountryAuthOpen] = useState(false);
-      const [targetCountry, setTargetCountry] = useState("");
-      const [countryPasswordInput, setCountryPasswordInput] = useState("");
-      const [countryAuthError, setCountryAuthError] = useState("");
-
-      const [isMgmtAuthModalOpen, setIsMgmtAuthModalOpen] = useState(false);
-      const [mgmtActionPayload, setMgmtActionPayload] = useState(null);
-      const [mgmtPasswordInput, setMgmtPasswordInput] = useState("");
-      const [mgmtAuthError, setMgmtAuthError] = useState("");
 
       const [isAgentModalOpen, setIsAgentModalOpen] = useState(false);
       const [modalMode, setModalMode] = useState("add");
@@ -898,7 +913,7 @@
         supervisor: "",
         checkIn: "",
         checkOut: "",
-        isRequired: "UNCHANGED", // "UNCHANGED" | "YES" | "NO"
+        isRequired: "UNCHANGED",
         commentType: "UNCHANGED",
         commentDetail: ""
       });
@@ -910,28 +925,8 @@
       const handleCountrySelectChange = (e) => {
         const selected = e.target.value;
         if (selected === filterCountry) return;
-
-        if (selected === "ALL") {
-          triggerMgmtProtectedAction("SELECT_ALL_COUNTRIES", null);
-          return;
-        }
-
-        setTargetCountry(selected);
-        setCountryPasswordInput("");
-        setCountryAuthError("");
-        setIsCountryAuthOpen(true);
-      };
-
-      const handleVerifyCountryPassword = (e) => {
-        e?.preventDefault();
-        const requiredPass = COUNTRY_PASSWORDS[targetCountry];
-        if (countryPasswordInput === requiredPass) {
-          setFilterCountry(targetCountry);
-          setIsCountryAuthOpen(false);
-          setSelectedAgentIds(new Set());
-        } else {
-          setCountryAuthError(`Incorrect password for ${targetCountry}.`);
-        }
+        setFilterCountry(selected);
+        setSelectedAgentIds(new Set());
       };
 
       const teams = useMemo(() => {
@@ -1192,70 +1187,53 @@
         });
       };
 
-      const triggerMgmtProtectedAction = (actionType, payload) => {
-        setMgmtActionPayload({ type: actionType, payload });
-        setMgmtPasswordInput("");
-        setMgmtAuthError("");
-        setIsMgmtAuthModalOpen(true);
-      };
-
-      const handleVerifyMgmtPassword = (e) => {
-        e?.preventDefault();
-        if (mgmtPasswordInput === MANAGEMENT_AUTH_PASSWORD) {
-          setIsMgmtAuthModalOpen(false);
-          const { type, payload } = mgmtActionPayload;
-
-          if (type === "SELECT_ALL_COUNTRIES") {
-            setFilterCountry("ALL");
-          } else if (type === "ADD_MODAL") {
-            setModalMode("add");
-            setCurrentAgentData({
-              id: "EMP-" + Date.now().toString().slice(-4),
-              name: "",
-              country: filterCountry === "ALL" ? "Guatemala" : filterCountry,
-              team: teams[1] || "Management",
-              supervisor: supervisors[1] || "US Team",
-              checkIn: "07:00:00 AM",
-              checkOut: "04:00:00 PM",
-              isRequired: true,
-              commentType: "Shift Completed",
-              commentDetail: ""
-            });
-            setIsAgentModalOpen(true);
-          } else if (type === "EDIT_MODAL") {
-            setModalMode("edit");
-            setCurrentAgentData({ ...payload });
-            setIsAgentModalOpen(true);
-          } else if (type === "BULK_EDIT_MODAL") {
-            setBulkEditForm({
-              country: "",
-              team: "",
-              supervisor: "",
-              checkIn: "",
-              checkOut: "",
-              isRequired: "UNCHANGED",
-              commentType: "UNCHANGED",
-              commentDetail: ""
-            });
-            setIsBulkEditModalOpen(true);
-          } else if (type === "DELETE_AGENT") {
-            setStaff(prev => prev.filter(a => a.id !== payload.id));
-            setSelectedAgentIds(prev => {
-              const next = new Set(prev);
-              next.delete(payload.id);
-              return next;
-            });
-          } else if (type === "BULK_DELETE") {
-            const idsToDelete = payload;
-            setStaff(prev => prev.filter(a => !idsToDelete.has(a.id)));
-            setSelectedAgentIds(new Set());
-            setSaveNotice(`${idsToDelete.size} agents removed successfully!`);
-            setTimeout(() => setSaveNotice(""), 3500);
-          } else if (type === "REMOVE_HOLIDAY") {
-            executeRemoveHoliday(payload);
-          }
-        } else {
-          setMgmtAuthError("Incorrect management password.");
+      const executeAction = (actionType, payload) => {
+        if (actionType === "ADD_MODAL") {
+          setModalMode("add");
+          setCurrentAgentData({
+            id: "EMP-" + Date.now().toString().slice(-4),
+            name: "",
+            country: filterCountry === "ALL" ? "Guatemala" : filterCountry,
+            team: teams[1] || "Management",
+            supervisor: supervisors[1] || "US Team",
+            checkIn: "07:00:00 AM",
+            checkOut: "04:00:00 PM",
+            isRequired: true,
+            commentType: "Shift Completed",
+            commentDetail: ""
+          });
+          setIsAgentModalOpen(true);
+        } else if (actionType === "EDIT_MODAL") {
+          setModalMode("edit");
+          setCurrentAgentData({ ...payload });
+          setIsAgentModalOpen(true);
+        } else if (actionType === "BULK_EDIT_MODAL") {
+          setBulkEditForm({
+            country: "",
+            team: "",
+            supervisor: "",
+            checkIn: "",
+            checkOut: "",
+            isRequired: "UNCHANGED",
+            commentType: "UNCHANGED",
+            commentDetail: ""
+          });
+          setIsBulkEditModalOpen(true);
+        } else if (actionType === "DELETE_AGENT") {
+          setStaff(prev => prev.filter(a => a.id !== payload.id));
+          setSelectedAgentIds(prev => {
+            const next = new Set(prev);
+            next.delete(payload.id);
+            return next;
+          });
+        } else if (actionType === "BULK_DELETE") {
+          const idsToDelete = payload;
+          setStaff(prev => prev.filter(a => !idsToDelete.has(a.id)));
+          setSelectedAgentIds(new Set());
+          setSaveNotice(`${idsToDelete.size} agents removed successfully!`);
+          setTimeout(() => setSaveNotice(""), 3500);
+        } else if (actionType === "REMOVE_HOLIDAY") {
+          executeRemoveHoliday(payload);
         }
       };
 
@@ -1510,6 +1488,7 @@
                   <select
                     value={selectedHolidayId}
                     onChange={(e) => {
+                      hasUserSelectedHoliday.current = true;
                       setSelectedHolidayId(e.target.value);
                       setSelectedAgentIds(new Set());
                     }}
@@ -1535,7 +1514,7 @@
                 </button>
 
                 <button
-                  onClick={() => triggerMgmtProtectedAction("REMOVE_HOLIDAY", selectedHolidayId)}
+                  onClick={() => executeAction("REMOVE_HOLIDAY", selectedHolidayId)}
                   title="Remove Current Holiday"
                   className="px-3 py-2 rounded-xl text-rose-500 dark:text-rose-400 hover:text-rose-400 dark:hover:text-rose-300 border border-rose-500/40 bg-rose-100/50 dark:bg-rose-950/40 hover:bg-rose-200/60 dark:hover:bg-rose-900/50 text-xs font-bold flex items-center gap-1.5 transition-all active:scale-95 shadow-md"
                 >
@@ -1643,7 +1622,7 @@
                 }`}>
                   <label className="text-[11px] font-black text-blue-900 dark:text-amber-400 uppercase tracking-wider mb-1 flex items-center justify-between">
                     <span>Active Country</span>
-                    <i data-lucide="shield-check" className={`w-3.5 h-3.5 ${isDarkMode ? "text-amber-500" : "text-blue-900"}`}></i>
+                    <i data-lucide="globe" className={`w-3.5 h-3.5 ${isDarkMode ? "text-amber-500" : "text-blue-900"}`}></i>
                   </label>
                   <select
                     value={filterCountry}
@@ -1655,7 +1634,7 @@
                     }`}
                   >
                     <option value="ALL" className="bg-slate-900 text-amber-400 font-black">
-                      ★ ALL COUNTRIES (Mgmt Required)
+                      ★ ALL COUNTRIES
                     </option>
                     {COUNTRY_LIST.map(c => (
                       <option key={c} value={c} className="bg-slate-900 text-white font-medium">
@@ -1751,7 +1730,7 @@
                 <div className="flex items-start sm:items-center flex-wrap gap-2.5">
                   <div className="flex flex-col sm:flex-row gap-2">
                     <button
-                      onClick={() => triggerMgmtProtectedAction("ADD_MODAL", null)}
+                      onClick={() => executeAction("ADD_MODAL", null)}
                       className={`px-4 py-2 rounded-xl font-black text-xs uppercase tracking-wider flex items-center justify-center gap-2 shadow-lg active:scale-95 transition-all ${
                         isDarkMode ? "bg-amber-500 hover:bg-amber-400 text-slate-950 shadow-amber-500/20" : "bg-blue-900 hover:bg-blue-800 text-amber-400 shadow-blue-900/20"
                       }`}
@@ -1850,7 +1829,7 @@
 
                   <div className="flex items-center gap-2">
                     <button
-                      onClick={() => triggerMgmtProtectedAction("BULK_EDIT_MODAL", selectedAgentIds)}
+                      onClick={() => executeAction("BULK_EDIT_MODAL", selectedAgentIds)}
                       className={`px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-colors shadow-sm ${
                         isDarkMode
                           ? "bg-amber-500 hover:bg-amber-400 text-slate-950"
@@ -1862,7 +1841,7 @@
                     </button>
 
                     <button
-                      onClick={() => triggerMgmtProtectedAction("BULK_DELETE", selectedAgentIds)}
+                      onClick={() => executeAction("BULK_DELETE", selectedAgentIds)}
                       className="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold flex items-center gap-1.5 transition-colors shadow-sm"
                     >
                       <i data-lucide="trash-2" className="w-3.5 h-3.5"></i>
@@ -2089,7 +2068,7 @@
                                 />
 
                                 <button
-                                  onClick={() => triggerMgmtProtectedAction("EDIT_MODAL", agent)}
+                                  onClick={() => executeAction("EDIT_MODAL", agent)}
                                   title="Edit Agent Information"
                                   className={`p-1.5 rounded-lg transition-colors ${
                                     isDarkMode 
@@ -2100,7 +2079,7 @@
                                   <i data-lucide="edit-3" className="w-3.5 h-3.5"></i>
                                 </button>
                                 <button
-                                  onClick={() => triggerMgmtProtectedAction("DELETE_AGENT", agent)}
+                                  onClick={() => executeAction("DELETE_AGENT", agent)}
                                   title="Delete Agent from Roster"
                                   className={`p-1.5 rounded-lg transition-colors ${
                                     isDarkMode 
@@ -2126,7 +2105,7 @@
           <footer className={`border-t py-4 px-6 text-center text-xs ${
             isDarkMode ? "border-slate-800/80 text-slate-500" : "border-blue-900 text-blue-900/60"
           }`}>
-            OFFICIAL HOLIDAY REPORT &bull; Enterprise Operations 2026 &bull; Secure Multi-Country Roster Management
+            OFFICIAL HOLIDAY REPORT &bull; Enterprise Operations 2026 &bull; Multi-Country Roster Management
           </footer>
 
           {/* BOTÓN FLOTANTE MODO OSCURO/CLARO */}
@@ -2350,142 +2329,6 @@
                       }`}
                     >
                       Create
-                    </button>
-                  </div>
-                </form>
-              </div>
-            </div>
-          )}
-
-          {/* MODAL: CAMBIO DE PAÍS */}
-          {isCountryAuthOpen && (
-            <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-              <div className={`border rounded-2xl max-w-sm w-full p-6 shadow-2xl relative ${
-                isDarkMode ? "bg-slate-900 border-amber-500/50" : "bg-yellow-100 border-blue-900 text-blue-950"
-              }`}>
-                <div className={`w-12 h-12 rounded-xl border flex items-center justify-center mx-auto mb-3 ${
-                  isDarkMode ? "bg-amber-500/20 border-amber-500/40 text-amber-400" : "bg-blue-900/20 border-blue-900 text-blue-900"
-                }`}>
-                  <i data-lucide="key" className="w-6 h-6"></i>
-                </div>
-                <h3 className={`text-center text-base font-bold uppercase tracking-wider ${isDarkMode ? "text-white" : "text-blue-950"}`}>
-                  Access Authorization
-                </h3>
-                <p className={`text-center text-xs mt-1 ${isDarkMode ? "text-slate-400" : "text-blue-900/70"}`}>
-                  Enter password to access <span className={`font-bold ${isDarkMode ? "text-amber-400" : "text-blue-900"}`}>{targetCountry}</span> team roster.
-                </p>
-
-                <form onSubmit={handleVerifyCountryPassword} className="mt-4 space-y-3">
-                  <div>
-                    <input
-                      type="password"
-                      placeholder={`Enter password for ${targetCountry}`}
-                      value={countryPasswordInput}
-                      onChange={(e) => {
-                        setCountryPasswordInput(e.target.value);
-                        setCountryAuthError("");
-                      }}
-                      autoFocus
-                      className={`w-full border rounded-xl px-3 py-2 text-xs focus:outline-none font-mono ${
-                        isDarkMode ? "bg-slate-950 border-slate-700 focus:border-amber-400 text-white" : "bg-yellow-50 border-blue-900 focus:border-blue-900 text-blue-950"
-                      }`}
-                    />
-                    {countryAuthError && (
-                      <p className="text-rose-500 text-[11px] font-semibold mt-1.5 text-center">
-                        {countryAuthError}
-                      </p>
-                    )}
-                  </div>
-
-                  <div className="flex gap-2 pt-1">
-                    <button
-                      type="button"
-                      onClick={() => setIsCountryAuthOpen(false)}
-                      className={`flex-1 py-2 rounded-xl text-xs font-bold transition-colors ${
-                        isDarkMode ? "bg-slate-800 hover:bg-slate-700 text-slate-300" : "bg-yellow-200 hover:bg-yellow-300 text-blue-900 border border-blue-900"
-                      }`}
-                    >
-                      Cancel
-                    </button>
-                    <button
-                      type="submit"
-                      className={`flex-1 py-2 rounded-xl text-xs font-bold transition-colors shadow-lg ${
-                        isDarkMode ? "bg-amber-500 hover:bg-amber-400 text-slate-950 shadow-amber-500/20" : "bg-blue-900 hover:bg-blue-800 text-amber-400 shadow-blue-900/20"
-                      }`}
-                    >
-                      Unlock Country
-                    </button>
-                  </div>
-                </form>
-              </div>
-            </div>
-          )}
-
-          {/* MODAL: AUTH MANAGEMENT */}
-          {isMgmtAuthModalOpen && (
-            <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-              <div className={`border rounded-2xl max-w-sm w-full p-6 shadow-2xl relative ${
-                isDarkMode ? "bg-slate-900 border-amber-500/40" : "bg-yellow-100 border-blue-900 text-blue-950"
-              }`}>
-                <div className={`w-12 h-12 rounded-xl border flex items-center justify-center mx-auto mb-3 ${
-                  isDarkMode ? "bg-amber-500/20 border-amber-500/40 text-amber-400" : "bg-blue-900/20 border-blue-900 text-blue-900"
-                }`}>
-                  <i data-lucide="lock" className="w-6 h-6"></i>
-                </div>
-                <h3 className={`text-center text-base font-bold uppercase tracking-wider ${isDarkMode ? "text-white" : "text-blue-950"}`}>
-                  Management Authentication
-                </h3>
-                <p className={`text-center text-xs mt-1 ${isDarkMode ? "text-slate-400" : "text-blue-900/70"}`}>
-                  {mgmtActionPayload?.type === "SELECT_ALL_COUNTRIES" 
-                    ? "Enter management credentials to view all countries simultaneously."
-                    : mgmtActionPayload?.type === "BULK_DELETE"
-                    ? `Enter credentials to permanently remove ${mgmtActionPayload.payload.size} selected agent(s).`
-                    : mgmtActionPayload?.type === "BULK_EDIT_MODAL"
-                    ? `Enter credentials to edit ${mgmtActionPayload.payload.size} selected agent(s) simultaneously.`
-                    : mgmtActionPayload?.type === "REMOVE_HOLIDAY"
-                    ? `Enter credentials to permanently delete holiday: "${holidaysList.find(h => h.id === mgmtActionPayload.payload)?.name || mgmtActionPayload.payload}".`
-                    : "Enter authorized credentials to modify agent roster data."}
-                </p>
-
-                <form onSubmit={handleVerifyMgmtPassword} className="mt-4 space-y-3">
-                  <div>
-                    <input
-                      type="password"
-                      placeholder="Enter management password"
-                      value={mgmtPasswordInput}
-                      onChange={(e) => {
-                        setMgmtPasswordInput(e.target.value);
-                        setMgmtAuthError("");
-                      }}
-                      autoFocus
-                      className={`w-full border rounded-xl px-3 py-2 text-xs focus:outline-none font-mono ${
-                        isDarkMode ? "bg-slate-950 border-slate-700 focus:border-amber-400 text-white" : "bg-yellow-50 border-blue-900 focus:border-blue-900 text-blue-950"
-                      }`}
-                    />
-                    {mgmtAuthError && (
-                      <p className="text-rose-500 text-[11px] font-semibold mt-1.5 text-center">
-                        {mgmtAuthError}
-                      </p>
-                    )}
-                  </div>
-
-                  <div className="flex gap-2 pt-1">
-                    <button
-                      type="button"
-                      onClick={() => setIsMgmtAuthModalOpen(false)}
-                      className={`flex-1 py-2 rounded-xl text-xs font-bold transition-colors ${
-                        isDarkMode ? "bg-slate-800 hover:bg-slate-700 text-slate-300" : "bg-yellow-200 hover:bg-yellow-300 text-blue-900 border border-blue-900"
-                      }`}
-                    >
-                      Cancel
-                    </button>
-                    <button
-                      type="submit"
-                      className={`flex-1 py-2 rounded-xl text-xs font-bold transition-colors shadow-lg ${
-                        isDarkMode ? "bg-amber-500 hover:bg-amber-400 text-slate-950 shadow-amber-500/20" : "bg-blue-900 hover:bg-blue-800 text-amber-400 shadow-blue-900/20"
-                      }`}
-                    >
-                      Authorize
                     </button>
                   </div>
                 </form>
