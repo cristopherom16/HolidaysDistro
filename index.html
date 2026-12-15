@@ -97,7 +97,6 @@
     const app = initializeApp(firebaseConfig);
     const db = getDatabase(app);
 
-    // Limpia cualquier propiedad undefined que trabe Firebase y aplica timeout de seguridad
     function sanitizeForFirebase(obj) {
       return JSON.parse(JSON.stringify(obj));
     }
@@ -198,6 +197,8 @@
 
     const COUNTRY_LIST = ["Guatemala", "Colombia", "Philippines", "Panama", "Jamaica", "Mexico"];
 
+    const AVAILABLE_YEARS = [2026, 2027, 2028, 2029, 2030];
+
     const NOT_REQUIRED_REASONS = [
       "Holiday Rested",
       "Scheduled Day Off",
@@ -210,19 +211,73 @@
       "LOA"
     ];
 
-    const DEFAULT_US_HOLIDAYS_2026 = [
-      { id: "new-years", name: "New Year's Day (Jan 1, 2026)" },
-      { id: "mlk", name: "Martin Luther King Jr. Day (Jan 19, 2026)" },
-      { id: "presidents", name: "Washington's Birthday / Presidents' Day (Feb 16, 2026)" },
-      { id: "memorial", name: "Memorial Day (May 25, 2026)" },
-      { id: "juneteenth", name: "Juneteenth National Independence Day (Jun 19, 2026)" },
-      { id: "independence", name: "Independence Day (Observed - Jul 3, 2026)" },
-      { id: "labor", name: "Labor Day (Sep 7, 2026)" },
-      { id: "columbus", name: "Columbus Day / Indigenous Peoples' Day (Oct 12, 2026)" },
-      { id: "veterans", name: "Veterans Day (Nov 11, 2026)" },
-      { id: "thanksgiving", name: "Thanksgiving Day (Nov 26, 2026)" },
-      { id: "christmas", name: "Christmas Day (Dec 25, 2026)" }
-    ];
+    const DEFAULT_US_HOLIDAYS_BY_YEAR = {
+      2026: [
+        { id: "new-years", name: "New Year's Day (Jan 1, 2026)" },
+        { id: "mlk", name: "Martin Luther King Jr. Day (Jan 19, 2026)" },
+        { id: "presidents", name: "Washington's Birthday / Presidents' Day (Feb 16, 2026)" },
+        { id: "memorial", name: "Memorial Day (May 25, 2026)" },
+        { id: "juneteenth", name: "Juneteenth National Independence Day (Jun 19, 2026)" },
+        { id: "independence", name: "Independence Day (Observed - Jul 3, 2026)" },
+        { id: "labor", name: "Labor Day (Sep 7, 2026)" },
+        { id: "columbus", name: "Columbus Day / Indigenous Peoples' Day (Oct 12, 2026)" },
+        { id: "veterans", name: "Veterans Day (Nov 11, 2026)" },
+        { id: "thanksgiving", name: "Thanksgiving Day (Nov 26, 2026)" },
+        { id: "christmas", name: "Christmas Day (Dec 25, 2026)" }
+      ],
+      2027: [
+        { id: "2027-new-years", name: "New Year's Day (Jan 1, 2027)" },
+        { id: "2027-mlk", name: "Martin Luther King Jr. Day (Jan 18, 2027)" },
+        { id: "2027-presidents", name: "Washington's Birthday / Presidents' Day (Feb 15, 2027)" },
+        { id: "2027-memorial", name: "Memorial Day (May 31, 2027)" },
+        { id: "2027-juneteenth", name: "Juneteenth National Independence Day (Observed - Jun 18, 2027)" },
+        { id: "2027-independence", name: "Independence Day (Observed - Jul 5, 2027)" },
+        { id: "2027-labor", name: "Labor Day (Sep 6, 2027)" },
+        { id: "2027-columbus", name: "Columbus Day / Indigenous Peoples' Day (Oct 11, 2027)" },
+        { id: "2027-veterans", name: "Veterans Day (Nov 11, 2027)" },
+        { id: "2027-thanksgiving", name: "Thanksgiving Day (Nov 25, 2027)" },
+        { id: "2027-christmas", name: "Christmas Day (Observed - Dec 24, 2027)" }
+      ],
+      2028: [
+        { id: "2028-new-years", name: "New Year's Day (Observed - Dec 31, 2027 / Jan 1, 2028)" },
+        { id: "2028-mlk", name: "Martin Luther King Jr. Day (Jan 17, 2028)" },
+        { id: "2028-presidents", name: "Washington's Birthday / Presidents' Day (Feb 21, 2028)" },
+        { id: "2028-memorial", name: "Memorial Day (May 29, 2028)" },
+        { id: "2028-juneteenth", name: "Juneteenth National Independence Day (Jun 19, 2028)" },
+        { id: "2028-independence", name: "Independence Day (Jul 4, 2028)" },
+        { id: "2028-labor", name: "Labor Day (Sep 4, 2028)" },
+        { id: "2028-columbus", name: "Columbus Day / Indigenous Peoples' Day (Oct 9, 2028)" },
+        { id: "2028-veterans", name: "Veterans Day (Observed - Nov 10, 2028)" },
+        { id: "2028-thanksgiving", name: "Thanksgiving Day (Nov 23, 2028)" },
+        { id: "2028-christmas", name: "Christmas Day (Dec 25, 2028)" }
+      ],
+      2029: [
+        { id: "2029-new-years", name: "New Year's Day (Jan 1, 2029)" },
+        { id: "2029-mlk", name: "Martin Luther King Jr. Day (Jan 15, 2029)" },
+        { id: "2029-presidents", name: "Washington's Birthday / Presidents' Day (Feb 19, 2029)" },
+        { id: "2029-memorial", name: "Memorial Day (May 28, 2029)" },
+        { id: "2029-juneteenth", name: "Juneteenth National Independence Day (Jun 19, 2029)" },
+        { id: "2029-independence", name: "Independence Day (Jul 4, 2029)" },
+        { id: "2029-labor", name: "Labor Day (Sep 3, 2029)" },
+        { id: "2029-columbus", name: "Columbus Day / Indigenous Peoples' Day (Oct 8, 2029)" },
+        { id: "2029-veterans", name: "Veterans Day (Observed - Nov 12, 2029)" },
+        { id: "2029-thanksgiving", name: "Thanksgiving Day (Nov 22, 2029)" },
+        { id: "2029-christmas", name: "Christmas Day (Dec 25, 2029)" }
+      ],
+      2030: [
+        { id: "2030-new-years", name: "New Year's Day (Jan 1, 2030)" },
+        { id: "2030-mlk", name: "Martin Luther King Jr. Day (Jan 21, 2030)" },
+        { id: "2030-presidents", name: "Washington's Birthday / Presidents' Day (Feb 18, 2030)" },
+        { id: "2030-memorial", name: "Memorial Day (May 27, 2030)" },
+        { id: "2030-juneteenth", name: "Juneteenth National Independence Day (Jun 19, 2030)" },
+        { id: "2030-independence", name: "Independence Day (Jul 4, 2030)" },
+        { id: "2030-labor", name: "Labor Day (Sep 2, 2030)" },
+        { id: "2030-columbus", name: "Columbus Day / Indigenous Peoples' Day (Oct 14, 2030)" },
+        { id: "2030-veterans", name: "Veterans Day (Nov 11, 2030)" },
+        { id: "2030-thanksgiving", name: "Thanksgiving Day (Nov 28, 2030)" },
+        { id: "2030-christmas", name: "Christmas Day (Dec 25, 2030)" }
+      ]
+    };
 
     const SCHEDULE_UPDATES_MAP = {
       "Andrea Mansilla": { checkIn: "7:00:00 AM", checkOut: "4:00:00 PM" },
@@ -607,12 +662,17 @@
       return { hours: 9, text: "9.0 hrs" };
     }
 
-    function parseHolidayDateWeight(holidayObj, index) {
+    function parseHolidayDateWeight(holidayObj, index, fallbackYear = 2026) {
       if (!holidayObj || !holidayObj.name) return index;
       const text = holidayObj.name;
       const parenMatch = text.match(/\(([^)]+)\)/);
       let dateStrToParse = parenMatch ? parenMatch[1] : text;
       dateStrToParse = dateStrToParse.replace(/Observed\s*[-–]?\s*/i, "").trim();
+
+      if (dateStrToParse.includes("/")) {
+        const parts = dateStrToParse.split("/");
+        dateStrToParse = parts[parts.length - 1].trim();
+      }
 
       const parsed = Date.parse(dateStrToParse);
       if (!isNaN(parsed)) {
@@ -620,24 +680,28 @@
       }
       const matchMonthDay = dateStrToParse.match(/(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\.?\s+(\d{1,2})(?:,?\s*(\d{4}))?/i);
       if (matchMonthDay) {
-        const year = matchMonthDay[3] || "2026";
+        const year = matchMonthDay[3] || String(fallbackYear);
         const parsedManual = Date.parse(`${matchMonthDay[1]} ${matchMonthDay[2]}, ${year}`);
         if (!isNaN(parsedManual)) return parsedManual;
       }
       return 9999999999000 + index;
     }
 
-    function getClosestHolidayId(list) {
-      if (!Array.isArray(list) || list.length === 0) return "labor";
+    function getClosestHolidayId(list, year = 2026) {
+      if (!Array.isArray(list) || list.length === 0) return "";
       const now = new Date();
       now.setHours(0, 0, 0, 0);
       const nowMs = now.getTime();
+
+      if (now.getFullYear() !== Number(year)) {
+        return list[0].id;
+      }
 
       let closestId = list[0].id;
       let minDiff = Infinity;
 
       list.forEach((h, idx) => {
-        const weight = parseHolidayDateWeight(h, idx);
+        const weight = parseHolidayDateWeight(h, idx, year);
         if (weight < 9999999999000) {
           const diff = Math.abs(weight - nowMs);
           if (diff < minDiff) {
@@ -648,6 +712,31 @@
       });
 
       return closestId;
+    }
+
+    function buildInitialCatalogs() {
+      const result = {};
+      AVAILABLE_YEARS.forEach(yr => {
+        result[yr] = [...DEFAULT_US_HOLIDAYS_BY_YEAR[yr]];
+      });
+      return result;
+    }
+
+    function normalizeCatalogByYear(rawCatalog) {
+      const base = buildInitialCatalogs();
+      if (!rawCatalog) return base;
+      if (Array.isArray(rawCatalog)) {
+        if (rawCatalog.length > 0) base[2026] = rawCatalog;
+        return base;
+      }
+      if (typeof rawCatalog === "object") {
+        AVAILABLE_YEARS.forEach(yr => {
+          if (Array.isArray(rawCatalog[yr]) && rawCatalog[yr].length > 0) {
+            base[yr] = rawCatalog[yr];
+          }
+        });
+      }
+      return base;
     }
 
     function App() {
@@ -664,10 +753,16 @@
         }
       }, [isDarkMode]);
 
-      const [holidaysList, setHolidaysList] = useState(DEFAULT_US_HOLIDAYS_2026);
-      const [selectedHolidayId, setSelectedHolidayId] = useState(() => getClosestHolidayId(DEFAULT_US_HOLIDAYS_2026));
+      const [selectedYear, setSelectedYear] = useState(2026);
+      const [catalogsByYear, setCatalogsByYear] = useState(() => buildInitialCatalogs());
+
+      const holidaysList = useMemo(() => {
+        return catalogsByYear[selectedYear] || DEFAULT_US_HOLIDAYS_BY_YEAR[selectedYear] || [];
+      }, [catalogsByYear, selectedYear]);
+
+      const [selectedHolidayId, setSelectedHolidayId] = useState(() => getClosestHolidayId(DEFAULT_US_HOLIDAYS_BY_YEAR[2026], 2026));
       const [holidaysData, setHolidaysData] = useState(() => ({
-        [getClosestHolidayId(DEFAULT_US_HOLIDAYS_2026)]: INITIAL_ROSTER
+        [getClosestHolidayId(DEFAULT_US_HOLIDAYS_BY_YEAR[2026], 2026)]: INITIAL_ROSTER
       }));
       const [saveNotice, setSaveNotice] = useState("");
       const [selectedAgentIds, setSelectedAgentIds] = useState(new Set());
@@ -684,10 +779,11 @@
           try {
             const list = await idb.get("OFFICIAL_HOLIDAYS_CATALOG");
             const data = await idb.get("OFFICIAL_HOLIDAY_REPORTS_V4");
-            if (list && Array.isArray(list) && list.length > 0) {
-              setHolidaysList(list);
+            if (list) {
+              const normalized = normalizeCatalogByYear(list);
+              setCatalogsByYear(normalized);
               if (!hasUserSelectedHoliday.current) {
-                setSelectedHolidayId(getClosestHolidayId(list));
+                setSelectedHolidayId(getClosestHolidayId(normalized[selectedYear], selectedYear));
               }
             }
             if (data && typeof data === "object") {
@@ -705,13 +801,18 @@
             if (window.FirebaseBridge) {
               window.FirebaseBridge.subscribe(
                 (remoteCatalog) => {
-                  if (Array.isArray(remoteCatalog) && remoteCatalog.length > 0) {
+                  if (remoteCatalog) {
+                    const normalized = normalizeCatalogByYear(remoteCatalog);
                     isRemoteUpdate.current = true;
-                    setHolidaysList(remoteCatalog);
+                    setCatalogsByYear(normalized);
                     if (!hasUserSelectedHoliday.current) {
-                      setSelectedHolidayId(getClosestHolidayId(remoteCatalog));
+                      setSelectedHolidayId(prevId => {
+                        const yrList = normalized[selectedYear] || [];
+                        if (yrList.some(h => h.id === prevId)) return prevId;
+                        return getClosestHolidayId(yrList, selectedYear);
+                      });
                     }
-                    idb.set("OFFICIAL_HOLIDAYS_CATALOG", remoteCatalog);
+                    idb.set("OFFICIAL_HOLIDAYS_CATALOG", normalized);
                     setTimeout(() => { isRemoteUpdate.current = false; }, 200);
                   }
                 },
@@ -741,6 +842,16 @@
         initSync();
       }, []);
 
+      const handleYearChange = (newYear) => {
+        const yr = Number(newYear);
+        setSelectedYear(yr);
+        const yearCatalog = catalogsByYear[yr] || DEFAULT_US_HOLIDAYS_BY_YEAR[yr] || [];
+        const nextHoliday = getClosestHolidayId(yearCatalog, yr);
+        hasUserSelectedHoliday.current = true;
+        setSelectedHolidayId(nextHoliday);
+        setSelectedAgentIds(new Set());
+      };
+
       const [isNewHolidayModalOpen, setIsNewHolidayModalOpen] = useState(false);
       const [newHolidayName, setNewHolidayName] = useState("");
       const [newHolidayDate, setNewHolidayDate] = useState("");
@@ -749,9 +860,9 @@
         return [...holidaysList].sort((a, b) => {
           const indexA = holidaysList.indexOf(a);
           const indexB = holidaysList.indexOf(b);
-          return parseHolidayDateWeight(a, indexA) - parseHolidayDateWeight(b, indexB);
+          return parseHolidayDateWeight(a, indexA, selectedYear) - parseHolidayDateWeight(b, indexB, selectedYear);
         });
-      }, [holidaysList]);
+      }, [holidaysList, selectedYear]);
 
       const staff = useMemo(() => {
         return holidaysData[selectedHolidayId] || INITIAL_ROSTER;
@@ -780,15 +891,13 @@
         if (isSyncing) return;
         setIsSyncing(true);
         try {
-          // 1. Guardado local inmediato (nunca falla ni congela la UI)
           await idb.set("OFFICIAL_HOLIDAY_REPORTS_V4", holidaysData);
-          await idb.set("OFFICIAL_HOLIDAYS_CATALOG", holidaysList);
+          await idb.set("OFFICIAL_HOLIDAYS_CATALOG", catalogsByYear);
           
-          // 2. Sincronización con Firebase con timeout de seguridad
           if (window.FirebaseBridge) {
             await Promise.all([
               window.FirebaseBridge.saveData(holidaysData),
-              window.FirebaseBridge.saveCatalog(holidaysList)
+              window.FirebaseBridge.saveCatalog(catalogsByYear)
             ]);
             showNotice("Data synced to Cloud and saved successfully!");
           } else {
@@ -813,7 +922,7 @@
           const currentAgents = holidaysData[selectedHolidayId] || INITIAL_ROSTER;
           const updatedHolidaysData = { ...holidaysData };
 
-          const allHolidayIds = holidaysList.map(h => h.id);
+          const allHolidayIds = AVAILABLE_YEARS.flatMap(yr => (catalogsByYear[yr] || []).map(h => h.id));
           if (!allHolidayIds.includes(selectedHolidayId)) {
             allHolidayIds.push(selectedHolidayId);
           }
@@ -870,12 +979,14 @@
 
         const formattedLabel = newHolidayDate.trim()
           ? `${newHolidayName.trim()} (${newHolidayDate.trim()})`
-          : newHolidayName.trim();
+          : `${newHolidayName.trim()} (${selectedYear})`;
 
-        const newId = "holiday-" + Date.now();
-        const updatedList = [...holidaysList, { id: newId, name: formattedLabel }];
-        setHolidaysList(updatedList);
-        await idb.set("OFFICIAL_HOLIDAYS_CATALOG", updatedList);
+        const newId = `holiday-${selectedYear}-` + Date.now();
+        const updatedYearList = [...holidaysList, { id: newId, name: formattedLabel }];
+        const updatedCatalogs = { ...catalogsByYear, [selectedYear]: updatedYearList };
+
+        setCatalogsByYear(updatedCatalogs);
+        await idb.set("OFFICIAL_HOLIDAYS_CATALOG", updatedCatalogs);
 
         const currentTemplate = holidaysData[selectedHolidayId] || INITIAL_ROSTER;
         const updatedData = { ...holidaysData, [newId]: currentTemplate };
@@ -883,7 +994,7 @@
         await idb.set("OFFICIAL_HOLIDAY_REPORTS_V4", updatedData);
 
         if (window.FirebaseBridge) {
-          window.FirebaseBridge.saveCatalog(updatedList).catch(() => {});
+          window.FirebaseBridge.saveCatalog(updatedCatalogs).catch(() => {});
           window.FirebaseBridge.saveData(updatedData).catch(() => {});
         }
 
@@ -896,26 +1007,27 @@
 
       const executeRemoveHoliday = async (holidayIdToRemove) => {
         if (holidaysList.length <= 1) {
-          alert("At least one holiday must remain in the catalog.");
+          alert("At least one holiday must remain in the catalog for this year.");
           return;
         }
 
-        const updatedList = holidaysList.filter(h => h.id !== holidayIdToRemove);
+        const updatedYearList = holidaysList.filter(h => h.id !== holidayIdToRemove);
+        const updatedCatalogs = { ...catalogsByYear, [selectedYear]: updatedYearList };
         const updatedData = { ...holidaysData };
         delete updatedData[holidayIdToRemove];
 
-        setHolidaysList(updatedList);
+        setCatalogsByYear(updatedCatalogs);
         setHolidaysData(updatedData);
 
-        await idb.set("OFFICIAL_HOLIDAYS_CATALOG", updatedList);
+        await idb.set("OFFICIAL_HOLIDAYS_CATALOG", updatedCatalogs);
         await idb.set("OFFICIAL_HOLIDAY_REPORTS_V4", updatedData);
 
         if (window.FirebaseBridge) {
-          window.FirebaseBridge.saveCatalog(updatedList).catch(() => {});
+          window.FirebaseBridge.saveCatalog(updatedCatalogs).catch(() => {});
           window.FirebaseBridge.saveData(updatedData).catch(() => {});
         }
 
-        const nextSelected = getClosestHolidayId(updatedList);
+        const nextSelected = getClosestHolidayId(updatedYearList, selectedYear);
         setSelectedHolidayId(nextSelected);
         setSelectedAgentIds(new Set());
 
@@ -1456,7 +1568,7 @@
         worksheet["!cols"] = colWidths;
 
         const holidaySlug = (holidayObj?.name || selectedHolidayId).replace(/[^a-zA-Z0-9]/g, "_");
-        XLSX.writeFile(workbook, `OFFICIAL_HOLIDAY_REPORT_${filterCountry}_${holidaySlug}.xlsx`);
+        XLSX.writeFile(workbook, `OFFICIAL_HOLIDAY_REPORT_${selectedYear}_${filterCountry}_${holidaySlug}.xlsx`);
       };
 
       useEffect(() => {
@@ -1469,6 +1581,7 @@
         const timer = setTimeout(renderLucide, 100);
         return () => clearTimeout(timer);
       }, [
+        selectedYear,
         selectedHolidayId,
         holidaysList,
         sortedHolidaysList,
@@ -1506,17 +1619,33 @@
                   <h1 className="text-xl sm:text-2xl font-black tracking-tight text-blue-900 dark:text-amber-400 drop-shadow-md uppercase">
                     OFFICIAL HOLIDAY REPORT
                   </h1>
-                  <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-blue-900/20 dark:bg-amber-500/20 text-blue-900 dark:text-amber-300 border border-blue-900 dark:border-amber-500/40 uppercase tracking-widest">
-                    2026 EDITION
-                  </span>
                 </div>
                 <p className="text-xs text-blue-900/70 dark:text-slate-400 font-medium mt-1 text-center">
                   Global Workforce Holiday Attendance & Dispatch System
                 </p>
               </div>
 
-              {/* Selector de Feriado + Botones */}
+              {/* Selector de Año + Selector de Feriado + Botones */}
               <div className="flex items-center justify-center flex-wrap gap-2.5 w-full">
+                {/* Selector de Año 2026 - 2030 */}
+                <div className={`flex items-center border rounded-xl px-3 py-1.5 shadow-inner ${
+                  isDarkMode ? "bg-slate-950 border-amber-500/30" : "bg-yellow-200 border-blue-900"
+                }`}>
+                  <span className="text-xs text-blue-900 dark:text-amber-300/80 uppercase font-semibold mr-2">Year:</span>
+                  <select
+                    value={selectedYear}
+                    onChange={(e) => handleYearChange(e.target.value)}
+                    aria-label="Select Year"
+                    className="bg-transparent text-blue-900 dark:text-amber-400 text-xs sm:text-sm font-black focus:outline-none cursor-pointer pr-1"
+                  >
+                    {AVAILABLE_YEARS.map(yr => (
+                      <option key={yr} value={yr} className="bg-slate-900 text-white py-1">
+                        {yr}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
                 <div className={`flex items-center border rounded-xl px-3 py-1.5 shadow-inner ${
                   isDarkMode ? "bg-slate-950 border-amber-500/30" : "bg-yellow-200 border-blue-900"
                 }`}>
@@ -2142,7 +2271,7 @@
           <footer className={`border-t py-4 px-6 text-center text-xs ${
             isDarkMode ? "border-slate-800/80 text-slate-500" : "border-blue-900 text-blue-900/60"
           }`}>
-            OFFICIAL HOLIDAY REPORT &bull; Enterprise Operations 2026 &bull; Multi-Country Roster Management
+            OFFICIAL HOLIDAY REPORT &bull; Enterprise Operations {selectedYear} &bull; Multi-Country Roster Management
           </footer>
 
           {/* BOTÓN FLOTANTE MODO OSCURO/CLARO */}
@@ -2314,7 +2443,7 @@
                   <i data-lucide="calendar-plus" className="w-6 h-6"></i>
                 </div>
                 <h3 className={`text-center text-base font-bold uppercase tracking-wider ${isDarkMode ? "text-white" : "text-blue-950"}`}>
-                  Add New Holiday
+                  Add New Holiday ({selectedYear})
                 </h3>
                 <p className={`text-center text-xs mt-1 ${isDarkMode ? "text-slate-400" : "text-blue-900/70"}`}>
                   Create a new holiday to manage its attendance independently.
@@ -2340,7 +2469,7 @@
                     <label className={`font-bold block mb-1 uppercase text-[10px] ${isDarkMode ? "text-slate-400" : "text-blue-900/70"}`}>Date (Optional label)</label>
                     <input
                       type="text"
-                      placeholder="e.g. Apr 3, 2026"
+                      placeholder={`e.g. Apr 3, ${selectedYear}`}
                       value={newHolidayDate}
                       onChange={(e) => setNewHolidayDate(e.target.value)}
                       className={`w-full border rounded-xl px-3 py-2 focus:outline-none ${
