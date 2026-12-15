@@ -768,6 +768,11 @@
       const [selectedAgentIds, setSelectedAgentIds] = useState(new Set());
       const [isSyncing, setIsSyncing] = useState(false);
 
+      // Export Modal State
+      const [isExportModalOpen, setIsExportModalOpen] = useState(false);
+      const [selectedExportHolidayIds, setSelectedExportHolidayIds] = useState(new Set());
+      const [exportSheetMode, setExportSheetMode] = useState("combined"); // "combined" | "separate"
+
       const isRemoteUpdate = useRef(false);
       const hasUserSelectedHoliday = useRef(false);
 
@@ -863,6 +868,24 @@
           return parseHolidayDateWeight(a, indexA, selectedYear) - parseHolidayDateWeight(b, indexB, selectedYear);
         });
       }, [holidaysList, selectedYear]);
+
+      // Sorted holidays grouped by year for the Export Selection Modal
+      const sortedCatalogsByYear = useMemo(() => {
+        const result = {};
+        AVAILABLE_YEARS.forEach(yr => {
+          const list = catalogsByYear[yr] || DEFAULT_US_HOLIDAYS_BY_YEAR[yr] || [];
+          result[yr] = [...list].sort((a, b) => {
+            const indexA = list.indexOf(a);
+            const indexB = list.indexOf(b);
+            return parseHolidayDateWeight(a, indexA, yr) - parseHolidayDateWeight(b, indexB, yr);
+          });
+        });
+        return result;
+      }, [catalogsByYear]);
+
+      const allHolidayIdsAcrossYears = useMemo(() => {
+        return AVAILABLE_YEARS.flatMap(yr => (sortedCatalogsByYear[yr] || []).map(h => h.id));
+      }, [sortedCatalogsByYear]);
 
       const staff = useMemo(() => {
         return holidaysData[selectedHolidayId] || INITIAL_ROSTER;
@@ -1107,8 +1130,8 @@
       const completedCount = countryStaffAll.filter(s => s.commentType === "Shift Completed").length;
       const exceptionsCount = countryStaffAll.filter(s => s.commentType === "Early Out at" || s.commentType === "Late In at").length;
 
-      const filteredStaff = useMemo(() => {
-        return staff.filter(agent => {
+      const filterRosterList = (rosterList) => {
+        return rosterList.filter(agent => {
           if (filterCountry !== "ALL" && agent.country !== filterCountry) return false;
 
           const matchSearch =
@@ -1127,6 +1150,10 @@
 
           return matchSearch && matchTeam && matchSupervisor && matchReq && matchComment;
         });
+      };
+
+      const filteredStaff = useMemo(() => {
+        return filterRosterList(staff);
       }, [staff, filterCountry, searchTerm, filterTeam, filterSupervisor, filterRequirement, filterComment]);
 
       const areAllFilteredSelected = useMemo(() => {
@@ -1516,9 +1543,40 @@
         );
       };
 
-      const handleExportToExcel = () => {
-        const holidayObj = holidaysList.find(h => h.id === selectedHolidayId);
-        const exportData = filteredStaff.map((agent, index) => {
+      // Open Export Selection Modal pre-populated with current active holiday
+      const handleOpenExportModal = () => {
+        setSelectedExportHolidayIds(new Set([selectedHolidayId]));
+        setIsExportModalOpen(true);
+      };
+
+      const toggleExportHoliday = (holidayId) => {
+        setSelectedExportHolidayIds(prev => {
+          const next = new Set(prev);
+          if (next.has(holidayId)) {
+            next.delete(holidayId);
+          } else {
+            next.add(holidayId);
+          }
+          return next;
+        });
+      };
+
+      const toggleExportYear = (year) => {
+        const yearHolidays = sortedCatalogsByYear[year] || [];
+        const allSelected = yearHolidays.length > 0 && yearHolidays.every(h => selectedExportHolidayIds.has(h.id));
+        setSelectedExportHolidayIds(prev => {
+          const next = new Set(prev);
+          if (allSelected) {
+            yearHolidays.forEach(h => next.delete(h.id));
+          } else {
+            yearHolidays.forEach(h => next.add(h.id));
+          }
+          return next;
+        });
+      };
+
+      const buildExportRowsForHoliday = (holidayObj, year, rosterFiltered, startIndex = 0) => {
+        return rosterFiltered.map((agent, idx) => {
           let detailLabel = agent.commentDetail || "N/A";
           let fullStatus = agent.commentType;
           if (agent.commentType === "Not Required to Come") {
@@ -1530,7 +1588,9 @@
           const hoursCalc = calculateHoursWorked(agent);
 
           return {
-            "No.": index + 1,
+            "No.": startIndex + idx + 1,
+            "Year": year,
+            "Official Holiday": holidayObj?.name || "",
             "Full Name": agent.name,
             "Country": agent.country,
             "Team": agent.team,
@@ -1541,17 +1601,30 @@
             "Main Status": agent.commentType,
             "Status Detail / Reason": detailLabel,
             "Total Hours Worked": hoursCalc.text,
-            "Full Status Summary": fullStatus,
-            "Official Holiday": holidayObj?.name || selectedHolidayId
+            "Full Status Summary": fullStatus
           };
         });
+      };
 
-        const worksheet = XLSX.utils.json_to_sheet(exportData);
+      const handleConfirmExportToExcel = () => {
+        if (selectedExportHolidayIds.size === 0) return;
+
+        // Collect all selected holidays in chronological year & date order
+        const selectedHolidayItems = [];
+        AVAILABLE_YEARS.forEach(yr => {
+          const yrHolidays = sortedCatalogsByYear[yr] || [];
+          yrHolidays.forEach(h => {
+            if (selectedExportHolidayIds.has(h.id)) {
+              selectedHolidayItems.push({ year: yr, holiday: h });
+            }
+          });
+        });
+
         const workbook = XLSX.utils.book_new();
-        XLSX.utils.book_append_sheet(workbook, worksheet, `${filterCountry} Roster`);
-
         const colWidths = [
           { wch: 6 },
+          { wch: 8 },
+          { wch: 40 },
           { wch: 32 },
           { wch: 15 },
           { wch: 22 },
@@ -1562,13 +1635,53 @@
           { wch: 22 },
           { wch: 22 },
           { wch: 20 },
-          { wch: 38 },
           { wch: 38 }
         ];
-        worksheet["!cols"] = colWidths;
 
-        const holidaySlug = (holidayObj?.name || selectedHolidayId).replace(/[^a-zA-Z0-9]/g, "_");
-        XLSX.writeFile(workbook, `OFFICIAL_HOLIDAY_REPORT_${selectedYear}_${filterCountry}_${holidaySlug}.xlsx`);
+        if (exportSheetMode === "separate") {
+          const usedSheetNames = new Set();
+          selectedHolidayItems.forEach(({ year, holiday }) => {
+            const rawRoster = holidaysData[holiday.id] || INITIAL_ROSTER;
+            const filteredRoster = filterRosterList(rawRoster);
+            const rows = buildExportRowsForHoliday(holiday, year, filteredRoster, 0);
+            const worksheet = XLSX.utils.json_to_sheet(rows);
+            worksheet["!cols"] = colWidths;
+
+            // Sanitize Excel sheet name (max 31 chars, no invalid chars)
+            let baseSheetName = `${year}_${holiday.name.replace(/[:\\/?*\[\]]/g, "")}`.slice(0, 28);
+            let finalSheetName = baseSheetName || `Holiday_${year}`;
+            let suffix = 2;
+            while (usedSheetNames.has(finalSheetName)) {
+              finalSheetName = `${baseSheetName.slice(0, 26)}_${suffix}`;
+              suffix++;
+            }
+            usedSheetNames.add(finalSheetName);
+
+            XLSX.utils.book_append_sheet(workbook, worksheet, finalSheetName);
+          });
+        } else {
+          // Combined single sheet
+          let combinedRows = [];
+          selectedHolidayItems.forEach(({ year, holiday }) => {
+            const rawRoster = holidaysData[holiday.id] || INITIAL_ROSTER;
+            const filteredRoster = filterRosterList(rawRoster);
+            const rows = buildExportRowsForHoliday(holiday, year, filteredRoster, combinedRows.length);
+            combinedRows = combinedRows.concat(rows);
+          });
+
+          const worksheet = XLSX.utils.json_to_sheet(combinedRows);
+          worksheet["!cols"] = colWidths;
+          const sheetTitle = `${filterCountry} Holiday Report`.slice(0, 31);
+          XLSX.utils.book_append_sheet(workbook, worksheet, sheetTitle);
+        }
+
+        const fileSuffix = selectedHolidayItems.length === 1
+          ? `${selectedHolidayItems[0].year}_${selectedHolidayItems[0].holiday.name.replace(/[^a-zA-Z0-9]/g, "_")}`
+          : `${selectedHolidayItems.length}_Holidays`;
+
+        XLSX.writeFile(workbook, `OFFICIAL_HOLIDAY_REPORT_${filterCountry}_${fileSuffix}.xlsx`);
+        setIsExportModalOpen(false);
+        showNotice(`Exported ${selectedHolidayItems.length} ${selectedHolidayItems.length === 1 ? "holiday" : "holidays"} to Excel!`);
       };
 
       useEffect(() => {
@@ -1593,7 +1706,10 @@
         availabilityResult,
         targetPercentage,
         selectedAgentIds,
-        isBulkEditModalOpen
+        isBulkEditModalOpen,
+        isExportModalOpen,
+        selectedExportHolidayIds,
+        exportSheetMode
       ]);
 
       return (
@@ -1702,7 +1818,7 @@
                 </button>
 
                 <button
-                  onClick={handleExportToExcel}
+                  onClick={handleOpenExportModal}
                   className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-bold flex items-center gap-2 shadow-lg shadow-emerald-700/20 transition-all active:scale-95"
                 >
                   <i data-lucide="file-spreadsheet" className="w-4 h-4"></i>
@@ -2288,6 +2404,249 @@
               <i data-lucide={isDarkMode ? "sun" : "moon"} className="w-5 h-5 stroke-[2.2]"></i>
             </button>
           </div>
+
+          {/* MODAL: EXPORT TO EXCEL (SELECT HOLIDAYS ACROSS YEARS) */}
+          {isExportModalOpen && (
+            <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+              <div className={`border rounded-2xl max-w-2xl w-full p-6 shadow-2xl relative flex flex-col max-h-[90vh] ${
+                isDarkMode ? "bg-slate-900 border-emerald-500/50 text-slate-100" : "bg-yellow-100 border-blue-900 text-blue-950"
+              }`}>
+                {/* Modal Header */}
+                <div className={`flex items-center justify-between border-b pb-3 mb-4 shrink-0 ${isDarkMode ? "border-slate-700/60" : "border-blue-900"}`}>
+                  <div className="flex items-center gap-3">
+                    <div className={`w-10 h-10 rounded-xl flex items-center justify-center font-bold ${
+                      isDarkMode ? "bg-emerald-500/20 text-emerald-400" : "bg-emerald-600/15 text-emerald-800 border border-blue-900"
+                    }`}>
+                      <i data-lucide="file-spreadsheet" className="w-5 h-5"></i>
+                    </div>
+                    <div>
+                      <h3 className={`text-base font-black uppercase tracking-wider ${isDarkMode ? "text-emerald-400" : "text-blue-900"}`}>
+                        Export Holidays to Excel
+                      </h3>
+                      <p className={`text-xs ${isDarkMode ? "text-slate-400" : "text-blue-900/70"}`}>
+                        Select one or multiple holidays across any year to export their filtered data ({filterCountry === "ALL" ? "All Countries" : filterCountry}).
+                      </p>
+                    </div>
+                  </div>
+                  <button
+                    onClick={() => setIsExportModalOpen(false)}
+                    className={`w-8 h-8 rounded-lg flex items-center justify-center transition-colors text-base font-bold ${
+                      isDarkMode ? "text-slate-400 hover:text-white hover:bg-slate-800" : "text-blue-900 hover:bg-yellow-200"
+                    }`}
+                  >
+                    ✕
+                  </button>
+                </div>
+
+                {/* Quick Controls & Sheet Layout Mode */}
+                <div className={`p-3 rounded-xl border mb-3 shrink-0 flex flex-wrap items-center justify-between gap-2 ${
+                  isDarkMode ? "bg-slate-950 border-slate-800" : "bg-yellow-50 border-blue-900"
+                }`}>
+                  <div className="flex items-center flex-wrap gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => setSelectedExportHolidayIds(new Set([selectedHolidayId]))}
+                      className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border transition-colors ${
+                        isDarkMode
+                          ? "bg-slate-800 hover:bg-slate-700 text-amber-400 border-amber-500/30"
+                          : "bg-yellow-200 hover:bg-yellow-300 text-blue-900 border-blue-900"
+                      }`}
+                    >
+                      Current Holiday Only
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setSelectedExportHolidayIds(new Set(allHolidayIdsAcrossYears))}
+                      className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border transition-colors ${
+                        isDarkMode
+                          ? "bg-slate-800 hover:bg-slate-700 text-emerald-400 border-emerald-500/30"
+                          : "bg-yellow-200 hover:bg-yellow-300 text-blue-900 border-blue-900"
+                      }`}
+                    >
+                      Select All Years
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setSelectedExportHolidayIds(new Set())}
+                      className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border transition-colors ${
+                        isDarkMode
+                          ? "bg-slate-800 hover:bg-slate-700 text-slate-300 border-slate-700"
+                          : "bg-yellow-50 hover:bg-yellow-200 text-blue-900/70 border-blue-900"
+                      }`}
+                    >
+                      Clear All
+                    </button>
+                  </div>
+
+                  {/* Sheet Layout Selector */}
+                  <div className="flex items-center gap-2 text-[11px]">
+                    <span className={`font-bold uppercase ${isDarkMode ? "text-slate-400" : "text-blue-900/70"}`}>Excel Layout:</span>
+                    <select
+                      value={exportSheetMode}
+                      onChange={(e) => setExportSheetMode(e.target.value)}
+                      className={`rounded-lg px-2 py-1 font-bold border focus:outline-none cursor-pointer ${
+                        isDarkMode
+                          ? "bg-slate-900 border-slate-700 text-emerald-300"
+                          : "bg-yellow-50 border-blue-900 text-blue-900"
+                      }`}
+                    >
+                      <option value="combined" className="bg-slate-900 text-white">Single Combined Sheet</option>
+                      <option value="separate" className="bg-slate-900 text-white">Separate Sheet per Holiday</option>
+                    </select>
+                  </div>
+                </div>
+
+                {/* Scrollable Years & Holidays Checkbox List */}
+                <div className="overflow-y-auto flex-1 space-y-3 pr-1">
+                  {AVAILABLE_YEARS.map(yr => {
+                    const yrHolidays = sortedCatalogsByYear[yr] || [];
+                    const selectedInYearCount = yrHolidays.filter(h => selectedExportHolidayIds.has(h.id)).length;
+                    const allYearSelected = yrHolidays.length > 0 && selectedInYearCount === yrHolidays.length;
+
+                    return (
+                      <div
+                        key={yr}
+                        className={`rounded-xl border overflow-hidden ${
+                          isDarkMode ? "bg-slate-950/80 border-slate-800" : "bg-yellow-50 border-blue-900"
+                        }`}
+                      >
+                        {/* Year Header with Select All Year Checkbox */}
+                        <div
+                          onClick={() => toggleExportYear(yr)}
+                          className={`px-4 py-2.5 flex items-center justify-between cursor-pointer select-none border-b ${
+                            isDarkMode
+                              ? "bg-slate-900 border-slate-800 hover:bg-slate-800/80"
+                              : "bg-yellow-200 border-blue-900 hover:bg-yellow-300/70"
+                          }`}
+                        >
+                          <div className="flex items-center gap-2.5">
+                            <input
+                              type="checkbox"
+                              checked={allYearSelected}
+                              onChange={() => {}}
+                              className="w-4 h-4 rounded cursor-pointer accent-emerald-600 dark:accent-emerald-500"
+                            />
+                            <span className={`text-sm font-black tracking-wide ${
+                              isDarkMode ? "text-amber-400" : "text-blue-900"
+                            }`}>
+                              YEAR {yr}
+                            </span>
+                            {yr === selectedYear && (
+                              <span className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded-full border ${
+                                isDarkMode
+                                  ? "bg-amber-500/15 text-amber-300 border-amber-500/40"
+                                  : "bg-blue-900 text-amber-400 border-blue-900"
+                              }`}>
+                                Active Year
+                              </span>
+                            )}
+                          </div>
+                          <span className={`text-xs font-bold ${
+                            selectedInYearCount > 0
+                              ? (isDarkMode ? "text-emerald-400" : "text-emerald-800")
+                              : (isDarkMode ? "text-slate-500" : "text-blue-900/60")
+                          }`}>
+                            {selectedInYearCount} / {yrHolidays.length} selected
+                          </span>
+                        </div>
+
+                        {/* Holidays List for this Year */}
+                        <div className="p-2.5 grid grid-cols-1 sm:grid-cols-2 gap-2">
+                          {yrHolidays.map(holiday => {
+                            const isChecked = selectedExportHolidayIds.has(holiday.id);
+                            const isActiveHoliday = holiday.id === selectedHolidayId;
+                            const hasCustomSavedData = Boolean(holidaysData[holiday.id]);
+
+                            return (
+                              <label
+                                key={holiday.id}
+                                className={`flex items-start gap-2.5 p-2.5 rounded-lg border cursor-pointer transition-all select-none ${
+                                  isChecked
+                                    ? (isDarkMode
+                                        ? "bg-emerald-950/40 border-emerald-500/50 text-white"
+                                        : "bg-blue-900/15 border-blue-900 text-blue-950")
+                                    : (isDarkMode
+                                        ? "bg-slate-900/50 border-slate-800/80 text-slate-300 hover:bg-slate-800/60"
+                                        : "bg-yellow-100/70 border-blue-900/40 text-blue-900 hover:bg-yellow-200/70")
+                                }`}
+                              >
+                                <input
+                                  type="checkbox"
+                                  checked={isChecked}
+                                  onChange={() => toggleExportHoliday(holiday.id)}
+                                  className="w-4 h-4 mt-0.5 rounded cursor-pointer accent-emerald-600 dark:accent-emerald-500 shrink-0"
+                                />
+                                <div className="flex-1 min-w-0">
+                                  <div className="text-xs font-bold leading-snug break-words">
+                                    {holiday.name}
+                                  </div>
+                                  <div className="flex items-center flex-wrap gap-1.5 mt-1">
+                                    {isActiveHoliday && (
+                                      <span className={`text-[10px] font-bold px-1.5 py-0.2 rounded ${
+                                        isDarkMode ? "bg-amber-500/20 text-amber-300" : "bg-blue-900 text-amber-400"
+                                      }`}>
+                                        Current View
+                                      </span>
+                                    )}
+                                    <span className={`text-[10px] font-medium ${
+                                      hasCustomSavedData
+                                        ? (isDarkMode ? "text-emerald-400" : "text-emerald-800 font-bold")
+                                        : (isDarkMode ? "text-slate-500" : "text-blue-900/60")
+                                    }`}>
+                                      {hasCustomSavedData ? "● Saved Records" : "○ Default Roster"}
+                                    </span>
+                                  </div>
+                                </div>
+                              </label>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                {/* Modal Footer */}
+                <div className={`flex items-center justify-between gap-3 pt-4 mt-4 border-t shrink-0 ${
+                  isDarkMode ? "border-slate-800" : "border-blue-900"
+                }`}>
+                  <div className="text-xs font-bold">
+                    Total Selected:{" "}
+                    <span className={`px-2 py-0.5 rounded-md font-black ${
+                      selectedExportHolidayIds.size > 0
+                        ? (isDarkMode ? "bg-emerald-500/20 text-emerald-400" : "bg-blue-900 text-amber-400")
+                        : "bg-rose-500/20 text-rose-400"
+                    }`}>
+                      {selectedExportHolidayIds.size} {selectedExportHolidayIds.size === 1 ? "Holiday" : "Holidays"}
+                    </span>
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setIsExportModalOpen(false)}
+                      className={`px-4 py-2 rounded-xl text-xs font-bold transition-colors ${
+                        isDarkMode
+                          ? "bg-slate-800 hover:bg-slate-700 text-slate-300"
+                          : "bg-yellow-200 hover:bg-yellow-300 text-blue-900 border border-blue-900"
+                      }`}
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleConfirmExportToExcel}
+                      disabled={selectedExportHolidayIds.size === 0}
+                      className="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 disabled:cursor-not-allowed text-white text-xs font-black uppercase tracking-wider flex items-center gap-2 shadow-lg shadow-emerald-700/25 transition-all active:scale-95"
+                    >
+                      <i data-lucide="download" className="w-4 h-4"></i>
+                      <span>Export Selected ({selectedExportHolidayIds.size})</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
 
           {/* MODAL: CALCULATE AVAILABILITY */}
           {isAvailabilityModalOpen && (
